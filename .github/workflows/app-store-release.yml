@@ -9,7 +9,10 @@
 #    attaches the build and submits it. A version already waiting for review gets
 #    pulled back and resubmitted with the new build.
 #
-# Skip a release: put [skip ci] in the commit message.
+# Skip a release: put [skip ci] in the commit message. Changes that only touch
+# docs, screenshots or .github/ don't release either.
+# Rerun from the Actions tab (or `gh workflow run app-store-release.yml`) to
+# retry; a manual run rebuilds if the last Xcode Cloud run for main failed.
 # Needs repository secrets ASC_KEY_ID, ASC_ISSUER_ID and ASC_PRIVATE_KEY.
 # Optional RELEASE_DEPLOY_KEY: a write deploy key, for repos whose main branch
 # rules block the built-in token from pushing the version bump.
@@ -23,6 +26,7 @@ on:
       - "**.md"
       - "Screenshots/**"
       - "LICENSE"
+      - ".github/**"
   workflow_dispatch:
 
 concurrency:
@@ -73,4 +77,6 @@ jobs:
           exit 1
 
       - name: Submit to App Review
-        run: python3 .github/scripts/app_store_release.py release --sha "$(git rev-parse HEAD)"
+        run: >-
+          python3 .github/scripts/app_store_release.py release --sha "$(git rev-parse HEAD)"
+          ${{ github.event_name == 'workflow_dispatch' && '--retry-failed' || '' }}

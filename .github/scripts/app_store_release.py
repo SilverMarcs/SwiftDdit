@@ -238,17 +238,24 @@ def start_run(asc, workflow_id, branch):
     return run
 
 
-def wait_for_run(asc, workflow_id, sha, branch):
+def wait_for_run(asc, workflow_id, sha, branch, retry_failed=False):
     run = None
-    deadline = time.time() + 15 * 60
+    # Xcode Cloud usually starts within a minute of a push, but sometimes ignores
+    # the workflow's own version-bump commit. Start the run ourselves after that.
+    deadline = time.time() + 5 * 60
     while time.time() < deadline:
         run = find_run(asc, workflow_id, sha)
         if run:
             break
         log(f"Waiting for Xcode Cloud to start a run for {sha[:7]}...")
         time.sleep(30)
+    if run and retry_failed:
+        a = run["attributes"]
+        if a.get("executionProgress") == "COMPLETE" and a.get("completionStatus") != "SUCCEEDED":
+            log(f"Xcode Cloud run #{a.get('number')} for {sha[:7]} ended {a.get('completionStatus')}; rebuilding.")
+            run = None
     if not run:
-        log("Xcode Cloud did not start a run on its own; starting one.")
+        log("Starting an Xcode Cloud run.")
         if DRY_RUN:
             return None
         run = start_run(asc, workflow_id, branch)
@@ -454,9 +461,30 @@ def release_platform(asc, app_id, platform, build):
     log(f"  Submitted for review (submission {sub_id})")
 
 
-def cmd_release(asc, app_id, sha, branch):
+def macos_build_number_hint(asc, app_id, workflow_id, run_id):
+    """Explain a missing macOS build when Xcode Cloud's number is too low.
+
+    macOS build numbers must rise across every upload, unlike iOS ones, so a
+    build numbered below an earlier (say, locally uploaded) build is rejected.
+    """
+    actions = asc.get(f"/v1/ciWorkflows/{workflow_id}")["data"]["attributes"].get("actions") or []
+    if not any(a.get("platform") == "MACOS" for a in actions):
+        return None
+    number = asc.get(f"/v1/ciBuildRuns/{run_id}")["data"]["attributes"].get("number") or 0
+    uploaded = asc.get("/v1/builds", **{"filter[app]": app_id, "filter[preReleaseVersion.platform]": "MAC_OS",
+                                        "fields[builds]": "version", "limit": 200})["data"]
+    highest = max((int(b["attributes"]["version"]) for b in uploaded
+                   if b["attributes"]["version"].isdigit()), default=0)
+    if number > highest:
+        return None
+    return (f"macOS build {number} was rejected because macOS build {highest} already exists. "
+            f"Set the next build number above {highest} in App Store Connect > Xcode Cloud > "
+            "Settings > Build Number, then rerun this workflow")
+
+
+def cmd_release(asc, app_id, sha, branch, retry_failed=False):
     workflow_id = os.environ["XCODE_CLOUD_WORKFLOW_ID"]
-    result = wait_for_run(asc, workflow_id, sha, branch)
+    result = wait_for_run(asc, workflow_id, sha, branch, retry_failed)
     if result is None:
         log("[dry run] stopping before builds")
         return
@@ -470,6 +498,10 @@ def cmd_release(asc, app_id, sha, branch):
         errors.append(f"Xcode Cloud run ended {status}; releasing only the platforms that uploaded a build")
     if not builds:
         errors.append("The Xcode Cloud run uploaded no builds")
+    if "MAC_OS" not in builds:
+        hint = macos_build_number_hint(asc, app_id, workflow_id, run_id)
+        if hint:
+            errors.append(hint)
 
     for platform, build in sorted(builds.items()):
         try:
@@ -490,6 +522,8 @@ def main():
     rel = sub.add_parser("release")
     rel.add_argument("--sha", required=True)
     rel.add_argument("--branch", default="main")
+    rel.add_argument("--retry-failed", action="store_true",
+                     help="rebuild when the commit's Xcode Cloud run already failed")
     args = parser.parse_args()
 
     asc = ASC()
@@ -497,7 +531,7 @@ def main():
     if args.cmd == "version":
         cmd_version(asc, app_id)
     else:
-        cmd_release(asc, app_id, args.sha, args.branch)
+        cmd_release(asc, app_id, args.sha, args.branch, args.retry_failed)
 
 
 if __name__ == "__main__":
