@@ -8,7 +8,7 @@ Run by .github/workflows/app-store-release.yml. Two subcommands:
             has used it yet; otherwise bumps the last number of the newest used
             version (1.0.10 -> 1.0.11, 1.6 -> 1.7).
 
-  release   Wait for the Xcode Cloud run of a commit, wait for its builds to
+  release   Start or resume an Xcode Cloud run for the release commit, wait for its builds to
             finish processing, then for each platform it built: create or reuse
             the App Store version, copy metadata and What's New from the previous
             version, attach the build and submit it for review. A version already
@@ -213,11 +213,14 @@ def cmd_version(asc, app_id):
 # ------------------------------------------------------------------ Xcode Cloud
 
 
+def source_sha(attributes):
+    return (attributes.get("sourceCommit") or {}).get("commitSha")
+
+
 def find_run(asc, workflow_id, sha):
     runs = asc.get(f"/v1/ciWorkflows/{workflow_id}/buildRuns", sort="-number", limit=30)["data"]
     for run in runs:
-        commit = (run["attributes"].get("sourceCommit") or {}).get("commitSha")
-        if commit == sha:
+        if source_sha(run["attributes"]) == sha:
             return run
     return None
 
@@ -239,23 +242,16 @@ def start_run(asc, workflow_id, branch):
 
 
 def wait_for_run(asc, workflow_id, sha, branch, retry_failed=False):
-    run = None
-    # Xcode Cloud usually starts within a minute of a push, but sometimes ignores
-    # the workflow's own version-bump commit. Start the run ourselves after that.
-    deadline = time.time() + 5 * 60
-    while time.time() < deadline:
-        run = find_run(asc, workflow_id, sha)
-        if run:
-            break
-        log(f"Waiting for Xcode Cloud to start a run for {sha[:7]}...")
-        time.sleep(30)
+    # Reuse an exact match on reruns. GitHub Actions starts the release archive
+    # once the version commit is on the remote branch.
+    run = find_run(asc, workflow_id, sha)
     if run and retry_failed:
         a = run["attributes"]
         if a.get("executionProgress") == "COMPLETE" and a.get("completionStatus") != "SUCCEEDED":
             log(f"Xcode Cloud run #{a.get('number')} for {sha[:7]} ended {a.get('completionStatus')}; rebuilding.")
             run = None
     if not run:
-        log("Starting an Xcode Cloud run.")
+        log(f"Starting an Xcode Cloud run for {sha[:7]} on {branch}.")
         if DRY_RUN:
             return None
         run = start_run(asc, workflow_id, branch)
@@ -265,7 +261,13 @@ def wait_for_run(asc, workflow_id, sha, branch, retry_failed=False):
     deadline = time.time() + 150 * 60
     while time.time() < deadline:
         a = asc.get(f"/v1/ciBuildRuns/{run_id}")["data"]["attributes"]
+        # The start API takes a branch, whose head may change before checkout.
+        built_sha = source_sha(a)
+        if built_sha and built_sha != sha:
+            fail(f"Xcode Cloud run {run_id} is building {built_sha[:7]}, expected {sha[:7]}")
         if a.get("executionProgress") == "COMPLETE":
+            if not built_sha:
+                fail(f"Xcode Cloud run {run_id} did not report its source commit")
             log(f"Xcode Cloud run finished: {a.get('completionStatus')}")
             return a.get("completionStatus"), run_id
         time.sleep(60)
