@@ -2,8 +2,8 @@
 #
 # 1. Picks the version: keeps the project's MARKETING_VERSION unless the App Store
 #    already used it, then bumps the last number and commits that to main.
-# 2. Waits for the Xcode Cloud run of that commit (Xcode Cloud starts it on push;
-#    a bump commit cancels the run for the commit before it).
+# 2. Starts or reuses an Xcode Cloud run and verifies its source commit.
+#    Configure the release workflow with Manual Start for main in Xcode Cloud.
 # 3. Waits for the builds to process, then creates or reuses each platform's
 #    App Store version, copies What's New and metadata from the previous version,
 #    attaches the build and submits it. A version already waiting for review gets
