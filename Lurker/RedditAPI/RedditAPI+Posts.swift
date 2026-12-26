@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import OSLog
 
 extension RedditAPI {
     static func fetchPosts(for feedType: PostFeedType, sort: SubListingSortOption = .best, after: String? = nil, limit: Int = 10) async -> ([Post], String?)? {
@@ -56,7 +57,7 @@ extension RedditAPI {
             
         case .saved:
             guard let username = CredentialsManager.shared.credential?.userName else {
-                AppLogger.error("No username available for saved posts")
+                Logger(subsystem: Bundle.main.bundleIdentifier!, category: "api").error("No username available for saved posts")
                 return nil
             }
             return "/user/\(username)/saved"

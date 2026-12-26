@@ -28,11 +28,9 @@ enum RedditAPI {
 
         if method == "POST" || method == "DELETE" {
             if Self.modhash == nil {
-                print("[RedditAPI] \(method) \(url.absoluteString) — modhash missing, fetching…")
                 _ = await ensureModhash()
             }
             guard let modhash = Self.modhash else {
-                print("[RedditAPI] \(method) \(url.absoluteString) — REJECTED: modhash still nil after fetch")
                 return nil
             }
             request.setValue(modhash, forHTTPHeaderField: "X-Modhash")
@@ -80,33 +78,12 @@ enum RedditAPI {
         }
     }
 
-    static internal func performSimpleRequest<T: Codable>(_ request: URLRequest, responseType: T.Type) async -> T? {
-        do {
-            let (data, _) = try await URLSession.shared.data(for: request)
-            return try JSONDecoder().decode(responseType, from: data)
-        } catch {
-            return nil
-        }
-    }
-
     static private func performSimpleRequest(_ request: URLRequest) async -> Bool {
-        let urlStr = request.url?.absoluteString ?? "?"
         do {
-            let (data, response) = try await URLSession.shared.data(for: request)
-            let status = (response as? HTTPURLResponse)?.statusCode ?? -1
-            let bodyPreview = String(data: data, encoding: .utf8)?.prefix(200) ?? ""
-            print("[RedditAPI] POST \(urlStr) — status=\(status), body=\(bodyPreview)")
-            return status == 200
+            let (_, response) = try await URLSession.shared.data(for: request)
+            return (response as? HTTPURLResponse)?.statusCode == 200
         } catch {
-            print("[RedditAPI] POST \(urlStr) — error=\(error)")
             return false
         }
-    }
-
-    /// Perform a GET request without requiring authentication (for unauthenticated .json endpoints)
-    static internal func performUnauthenticatedRequest<T: Codable>(url: URL, responseType: T.Type) async -> T? {
-        var request = URLRequest(url: url)
-        request.setValue(UserAgentGenerator.randomMobileSafari(), forHTTPHeaderField: "User-Agent")
-        return await performRequest(request, responseType: responseType, endpoint: url.absoluteString)
     }
 }
