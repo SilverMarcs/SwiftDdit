@@ -27,8 +27,8 @@ struct PostGalleryView: View {
                     }
                 }
 
-                if urls.count > 1 {
-                    PostGalleryThumbnailRow(urls: urls)
+                if images.count > 1 {
+                    PostGalleryThumbnailRow(images: images)
                 }
             }
         }

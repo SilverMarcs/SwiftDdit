@@ -147,7 +147,7 @@ extension Post {
         let imageFormats = [".gif", ".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tiff", ".svg", ".ico", ".heic", ".heif"]
         if imageFormats.contains(where: { url.hasSuffix($0) }) || 
            domain.contains("i.redd.it") || domain.contains("i.imgur.com") {
-            let (imageURL, dimensions) = extractHighQualityImageWithDimensions(from: data)
+            let (imageURL, dimensions) = extractHighQualityImageWithDimensions(from: data, allowsRendition: true)
             if let galleryImage = createGalleryImage(url: imageURL, dimensions: dimensions) {
                 let mediaType = MediaType.image(galleryImage: galleryImage)
                 
@@ -162,7 +162,7 @@ extension Post {
         if let preview = data.preview,
            let images = preview.images,
            !images.isEmpty {
-            let (imageURL, dimensions) = extractHighQualityImageWithDimensions(from: data)
+            let (imageURL, dimensions) = extractHighQualityImageWithDimensions(from: data, allowsRendition: true)
             if let imageURL = imageURL {
                 // Check if this is actually an image or just a link preview
                 let imageFormats = [".gif", ".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tiff", ".svg", ".ico", ".heic", ".heif"]
@@ -215,7 +215,14 @@ extension Post {
     }
 
     /// Extract high-quality image URL with dimensions from PostData
-    private static func extractHighQualityImageWithDimensions(from data: PostData) -> (url: String?, dimensions: CGSize?) {
+    ///
+    /// - Parameter allowsRendition: Whether a still image may load one of Reddit's
+    ///   downscaled renditions instead of the original. Leave it off for GIFs, whose
+    ///   renditions are single frames.
+    private static func extractHighQualityImageWithDimensions(
+        from data: PostData,
+        allowsRendition: Bool = false
+    ) -> (url: String?, dimensions: CGSize?) {
         var imageURL: String? = nil
         var dimensions: CGSize? = nil
         
@@ -235,7 +242,9 @@ extension Post {
             
             // Skip external preview URLs as they're often low quality
             if !cleanURL.contains("external-preview") {
-                imageURL = cleanURL
+                let rendition = allowsRendition ? uncroppedRenditionURL(of: images[0]) : nil
+                imageURL = rendition ?? cleanURL
+                // Layout keeps the original's size, whichever file loads.
                 dimensions = CGSize(width: width, height: height)
             }
         }
@@ -277,6 +286,40 @@ extension Post {
         return (imageURL, dimensions)
     }
     
+    /// The smallest preview rendition that still covers the 1000px the app decodes
+    /// inline and fullscreen, so it looks the same as the original at a fraction of
+    /// the download.
+    ///
+    /// Renditions are smart-cropped to at most 1:2, so tall images have none at
+    /// their own shape and keep loading the original.
+    private static func uncroppedRenditionURL(of image: PreviewImgCollection) -> String? {
+        let decodedSize = 1000
+        guard let sourceWidth = image.source?.width, let sourceHeight = image.source?.height,
+              sourceWidth > 0, sourceHeight > 0 else { return nil }
+        let sourceRatio = Double(sourceWidth) / Double(sourceHeight)
+
+        let rendition = (image.resolutions ?? [])
+            .filter { rendition in
+                guard let width = rendition.width, let height = rendition.height, height > 0,
+                      max(width, height) >= decodedSize else { return false }
+                let ratio = Double(width) / Double(height)
+                return abs(ratio - sourceRatio) <= sourceRatio * 0.01
+            }
+            .min { ($0.width ?? 0) < ($1.width ?? 0) }
+
+        guard let url = rendition?.url, !url.isEmpty else { return nil }
+        return url.replacing("&amp;", with: "&")
+    }
+
+    /// The smallest gallery rendition whose shorter side fills a thumbnail.
+    private static func galleryThumbnailURL(from item: MediaMetadataItem?) -> String? {
+        let rendition = (item?.p ?? [])
+            .filter { min($0.x, $0.y) >= GalleryImage.thumbnailPixelSize }
+            .min { $0.x < $1.x }
+        guard let url = rendition?.u, !url.isEmpty else { return nil }
+        return url.replacing("&amp;", with: "&")
+    }
+
     /// Extract all gallery images with high-quality URLs and dimensions
     private static func extractAllGalleryImages(from galleryData: [GalleryDataItem], metadata: [String: MediaMetadataItem?]) -> [GalleryImage] {
         return galleryData.compactMap { item in
@@ -288,7 +331,11 @@ extension Post {
                 
                 let url = "https://i.redd.it/\(mediaId).\(ext)"
                 let dimensions = CGSize(width: size.x, height: size.y)
-                return GalleryImage(url: url, dimensions: dimensions)
+                return GalleryImage(
+                    url: url,
+                    dimensions: dimensions,
+                    thumbnailURL: galleryThumbnailURL(from: itemMeta)
+                )
             }
             return nil
         }
