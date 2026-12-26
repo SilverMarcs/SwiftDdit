@@ -36,8 +36,6 @@ struct SelectableTextView: UIViewRepresentable {
         textView.font = .systemFont(ofSize: UIFont.systemFontSize + 2)
         textView.backgroundColor = .clear
         textView.isEditable = false
-        textView.isSelectable = true
-        textView.isScrollEnabled = true
         textView.textContainer.lineFragmentPadding = 0
         // TODO: contentInsetAdjustmentBehavior
         textView.textContainerInset = UIEdgeInsets(top: 0, left: 16, bottom: 0, right: 16)

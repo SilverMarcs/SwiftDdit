@@ -142,7 +142,6 @@ struct PostView: View {
                    }
                    .matchedTransitionSource(id: "reply-button", in: transition)
                        .font(.title2)
-                    // .fontWeight(.semibold)
                    .buttonStyle(.plain)
                    .background(.background.secondary, in: .circle)
                } else {

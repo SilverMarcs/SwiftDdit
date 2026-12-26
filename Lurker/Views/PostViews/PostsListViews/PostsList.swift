@@ -94,7 +94,6 @@ struct PostsList: View {
                     }
                 }
                 .onChange(of: dataSource.searchText) {
-//                .task(id: dataSource.searchText) {
                     if dataSource.searchText.isEmpty {
                         Task {
                             await dataSource.loadInitialPosts()
