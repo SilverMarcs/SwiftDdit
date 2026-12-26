@@ -15,6 +15,8 @@ struct PostGalleryView: View {
     let images: [GalleryImage]
 
     var body: some View {
+        // Thumbnail indices must line up with the viewer's URLs.
+        let images = self.images.filter { $0.urlObject != nil }
         let urls = images.compactMap(\.urlObject)
 
         SMVGallery(images: urls, targetSize: 1000) {
@@ -27,8 +29,8 @@ struct PostGalleryView: View {
                     }
                 }
 
-                if urls.count > 1 {
-                    PostGalleryThumbnailRow(urls: urls)
+                if images.count > 1 {
+                    PostGalleryThumbnailRow(images: images)
                 }
             }
         }

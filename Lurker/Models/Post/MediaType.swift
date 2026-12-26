@@ -10,6 +10,11 @@ import Foundation
 struct GalleryImage: Hashable, Identifiable {
     let url: String
     let dimensions: CGSize?
+    /// A smaller rendition for a gallery's square thumbnails, when Reddit offers one.
+    var thumbnailURL: String? = nil
+
+    /// Pixels a thumbnail's shorter side needs: 80pt at 3x.
+    static let thumbnailPixelSize = 240
     
     var id: String {
         return url
@@ -26,6 +31,14 @@ struct GalleryImage: Hashable, Identifiable {
         let ratio = dimensions.width / dimensions.height
         guard ratio.isFinite, ratio > 0 else { return nil }
         return ratio
+    }
+
+    /// Decode size for a square, aspect-filled thumbnail: the longer side once the
+    /// shorter side covers ``thumbnailPixelSize``.
+    var thumbnailTargetSize: Int {
+        guard let aspectRatio else { return 1000 }
+        let longToShort = max(aspectRatio, 1 / aspectRatio)
+        return min(1000, Int((Double(Self.thumbnailPixelSize) * longToShort).rounded(.up)))
     }
 }
 

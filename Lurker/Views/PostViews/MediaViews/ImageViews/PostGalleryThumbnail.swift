@@ -7,9 +7,9 @@ import SwiftUI
 import SwiftMediaViewer
 
 /// One square thumbnail in a gallery's thumbnail row. Tapping it opens the
-/// gallery's fullscreen viewer on this image.
+/// gallery's fullscreen viewer on this image, which loads the full-size file.
 struct PostGalleryThumbnail: View {
-    let url: URL
+    let image: GalleryImage
     /// This image's position in the gallery.
     let index: Int
     /// How many images follow this one without a thumbnail of their own.
@@ -18,7 +18,10 @@ struct PostGalleryThumbnail: View {
 
     var body: some View {
         SMVGalleryItem(index: index) {
-            CachedAsyncImage(url: url, targetSize: 1000)
+            CachedAsyncImage(
+                url: URL(string: image.thumbnailURL ?? image.url),
+                targetSize: image.thumbnailTargetSize
+            )
                 .aspectRatio(contentMode: .fill)
                 .frame(width: 80, height: 80)
                 .overlay {
