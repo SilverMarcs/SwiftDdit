@@ -131,7 +131,8 @@ struct Comment: Identifiable, Hashable, Votable {
             guard case .listing(let listing) = commentData.replies else { return [] }
             
             var childIds: [String] = []
-            for child in listing.data.children {
+            // "more" stubs (kind != t1) are load-more placeholders, not comments.
+            for child in listing.data.children where child.kind == "t1" {
                 childIds.append(child.data.id)
                 childIds.append(contentsOf: collectChildIds(from: child.data))
             }
@@ -153,7 +154,7 @@ struct Comment: Identifiable, Hashable, Votable {
             
             // Process children recursively
             if case .listing(let listing) = commentData.replies {
-                for child in listing.data.children {
+                for child in listing.data.children where child.kind == "t1" {
                     processCommentData(child.data)
                 }
             }
