@@ -57,7 +57,6 @@ struct MessageRowView: View {
                         }
 
                         Text("•")
-//                            .font(.caption)
                             .foregroundStyle(.secondary)
 
                         if let timeAgo = message.timeAgo {

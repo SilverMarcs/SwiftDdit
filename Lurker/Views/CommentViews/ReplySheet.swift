@@ -49,8 +49,6 @@ struct ReplySheet: View {
     }
     
     private func submitReply() {
-        guard !replyText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
-        
         onSubmit(replyText, parentId)
         dismiss()
     }

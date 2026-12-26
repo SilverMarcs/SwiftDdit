@@ -69,7 +69,6 @@ struct PostYouTubeView: View {
         "\(videoID)-\(autoplay)-\(muteOnPlay)-\(showsPlayer)"
     }
 
-    @MainActor
     private func loadPlayerHTML() async {
         guard autoplay || showsPlayer else { return }
         guard let baseURL = URL(string: "https://www.youtube-nocookie.com") else { return }
@@ -168,7 +167,6 @@ struct PostYouTubeView: View {
         }
     }
 
-    @MainActor
     private func pausePlayer() async {
         _ = try? await page.callJavaScript(
             "window.__lurkerPause && window.__lurkerPause();",

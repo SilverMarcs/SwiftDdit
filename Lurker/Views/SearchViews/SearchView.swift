@@ -41,7 +41,6 @@ struct SearchView: View {
                     searchText = ""
                     subredditResults = []
                 } label: {
-//                    Image(systemName: "eraser")
                     Text("Clear")
                 }
                 .disabled(searchText.isEmpty && subredditResults.isEmpty)
