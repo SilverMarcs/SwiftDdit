@@ -112,7 +112,7 @@ struct PostView: View {
 
                Spacer()
 
-               if isMacOrPad {
+               if isIPad {
                    Button {
                        showCommentSheet = true
                    } label: {
@@ -195,25 +195,19 @@ struct PostView: View {
                  .frame(maxWidth: 400)
                  .environment(navigationManager)
          }
-         #if !os(macOS)
          .sheet(isPresented: $showTextSelection) {
              TextSelectionView(content: post.selftext)
          }
-         #endif
          .sheet(isPresented: $showCommentSheet) {
              if let addOptimisticTopLevelComment = addOptimisticTopLevelComment {
                  ReplySheet(parentId: post.id, isTopLevel: true) { text, postId in
                      addOptimisticTopLevelComment(text, postId)
                  }
-                 #if !os(macOS)
                  .navigationTransition(.zoom(sourceID: "reply-button", in: transition))
-                 #endif
              }
          }
-         #if os(iOS)
          // A touch lighter than the vote buttons' full-strength light impact.
          .sensoryFeedback(.impact(weight: .light, intensity: 0.6), trigger: saveTaps)
-         #endif
     }
 
     func toggleSave() async {

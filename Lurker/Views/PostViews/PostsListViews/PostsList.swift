@@ -31,9 +31,7 @@ struct PostsList: View {
                     navigationManager.path.append(post)
                 } label: {
                     PostView(post: post)
-                        #if !os(macOS)
                         .contentShape(.contextMenuPreview, .rect(cornerRadius: 16))
-                        #endif
                 }
                 .buttonStyle(.plain)
                 .frame(maxWidth: 800)
@@ -61,9 +59,6 @@ struct PostsList: View {
                     .listRowBackground(Color.clear)
             }
         }
-        #if os(macOS)
-        .scrollIndicators(.hidden)
-        #endif
         .listStyle(.plain)
         .navigationTitle(feedType.displayName)
         .toolbarTitleDisplayMode(feedType == .saved ? .inline: .inlineLarge)

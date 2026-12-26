@@ -44,11 +44,9 @@ struct SettingsView: View {
 
             if showAppIconPicker {
                 Section {
-                    #if os(iOS) || os(tvOS) || os(visionOS)
                     NavigationLink(value: SettingsRoute.appIcon) {
                         Label("App Icon", systemImage: "app.dashed")
                     }
-                    #endif
                     Toggle(isOn: $hideFeedSwitcher) {
                         Label("Hide Feed Switcher", systemImage: "chevron.down.circle")
                     }
@@ -77,7 +75,7 @@ struct SettingsView: View {
         }
         .formStyle(.grouped)
         .navigationTitle("Settings")
-        .toolbarTitleDisplayMode(isMacOrPad ? .inlineLarge : .inline)
+        .toolbarTitleDisplayMode(isIPad ? .inlineLarge : .inline)
         .sheet(isPresented: $showingSupporter) { SupporterView() }
         .safeAreaInset(edge: .bottom) {
             Color.clear

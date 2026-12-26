@@ -33,11 +33,7 @@ extension View {
                 case .accounts:
                     CredentialsView()
                 case .appIcon:
-                    #if os(iOS) || os(tvOS) || os(visionOS)
                     AppIconPicker()
-                    #else
-                    EmptyView()
-                    #endif
                 }
             }
     }

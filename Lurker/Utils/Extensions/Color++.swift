@@ -41,11 +41,7 @@ extension Color {
     /// Calculate the brightness (luminance) of the color
     /// Returns a value between 0.0 (black) and 1.0 (white)
     var brightness: Double {
-        #if os(macOS)
-        let color = NSColor(self)
-        #else
         let color = UIColor(self)
-        #endif
         var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0
         unsafe color.getRed(&red, green: &green, blue: &blue, alpha: &alpha)
         

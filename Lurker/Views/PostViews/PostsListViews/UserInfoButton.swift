@@ -21,13 +21,9 @@ struct UserInfoButton: ToolbarContent {
             }
             .sheet(isPresented: $showingUserInfo) {
                 UserInfoView(username: username)
-                    #if !os(macOS)
-                        .navigationTransition(.zoom(sourceID: "user-info-\(username)", in: transition))
-                    #endif
+                    .navigationTransition(.zoom(sourceID: "user-info-\(username)", in: transition))
             }
         }
-        #if !os(macOS)
-            .matchedTransitionSource(id: "user-info-\(username)", in: transition)
-        #endif
+        .matchedTransitionSource(id: "user-info-\(username)", in: transition)
     }
 }

@@ -29,13 +29,9 @@ struct SubredditInfoButton: ToolbarContent {
             }
             .sheet(isPresented: $showingSubredditInfo) {
                 SubredditInfoView(subreddit: subreddit)
-                    #if !os(macOS)
                     .navigationTransition(.zoom(sourceID: "subreddit-info-\(subreddit.id)", in: transition))
-                    #endif
             }
         }
-        #if !os(macOS)
         .matchedTransitionSource(id: "subreddit-info-\(subreddit.id)", in: transition)
-        #endif
     }
 }
