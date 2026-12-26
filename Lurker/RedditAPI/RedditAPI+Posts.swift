@@ -28,6 +28,12 @@ extension RedditAPI {
         if let after = after {
             components?.queryItems?.append(URLQueryItem(name: "after", value: after))
         }
+
+        // Saved items mix comments (t1) with posts (t3). Comments lack required
+        // PostData fields, so one saved comment would fail the whole page.
+        if case .saved = feedType {
+            components?.queryItems?.append(URLQueryItem(name: "type", value: "links"))
+        }
         
         // Add time parameter for top sorting
         if let timeParam = sort.timeParameter {
