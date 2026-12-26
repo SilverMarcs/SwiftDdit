@@ -35,10 +35,10 @@ struct URLHandlingModifier: ViewModifier {
     }
 
     private func parseRedditURL(_ url: URL) -> (any Hashable)? {
-        guard let host = url.host, host.contains("reddit.com") else { return nil }
+        guard let host = url.host?.lowercased(), host == "reddit.com" || host.hasSuffix(".reddit.com") else { return nil }
         let comps = url.pathComponents.filter { $0 != "/" }
 
-        if comps.count >= 5, comps[0] == "r", comps[2] == "comments" {
+        if comps.count >= 4, comps[0] == "r", comps[2] == "comments" {
             let subreddit = comps[1]
             let postId = comps[3]
             if let cIdx = comps.firstIndex(of: "comment"), cIdx + 1 < comps.count {
