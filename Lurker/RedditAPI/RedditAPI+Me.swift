@@ -15,7 +15,6 @@ extension RedditAPI {
             URLQueryItem(name: "count", value: "0"),
             URLQueryItem(name: "limit", value: String(limit)),
             URLQueryItem(name: "show", value: "all"),
-            URLQueryItem(name: "sr_detail", value: "1"),
             URLQueryItem(name: "raw_json", value: "1")
         ]
 
