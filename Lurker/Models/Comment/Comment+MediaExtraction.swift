@@ -6,14 +6,14 @@
 import Foundation
 import SwiftUI
 
-struct CommentMedia: Hashable, Identifiable {
+nonisolated struct CommentMedia: Hashable, Identifiable {
     enum Kind: Hashable { case gif, image }
     let kind: Kind
     let image: GalleryImage
     var id: String { "\(kind)-\(image.url)" }
 }
 
-extension Comment {
+nonisolated extension Comment {
     // Reddit's embedded media markdown: ![gif](...) or ![img](...)
     private static let embedPattern: NSRegularExpression? = {
         try? NSRegularExpression(pattern: #"!\[(?:gif|img)\]\(([^)]+)\)"#)

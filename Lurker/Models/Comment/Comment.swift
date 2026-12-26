@@ -8,7 +8,7 @@
 import SwiftUI
 
 /// Flattened comment for list display
-struct Comment: Identifiable, Hashable, Votable {
+nonisolated struct Comment: Identifiable, Hashable, Votable {
     let id: String
     let author: String
     let body: String

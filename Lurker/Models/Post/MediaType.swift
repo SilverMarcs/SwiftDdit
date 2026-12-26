@@ -7,7 +7,7 @@
 
 import Foundation
 
-struct GalleryImage: Hashable, Identifiable {
+nonisolated struct GalleryImage: Hashable, Identifiable {
     let url: String
     let dimensions: CGSize?
     /// A smaller rendition for a gallery's square thumbnails, when Reddit offers one.
@@ -42,7 +42,7 @@ struct GalleryImage: Hashable, Identifiable {
     }
 }
 
-struct LinkMetadata: Hashable {
+nonisolated struct LinkMetadata: Hashable {
     let url: String
     let domain: String
     let thumbnailURL: String?
@@ -54,7 +54,7 @@ struct LinkMetadata: Hashable {
     }
 }
 
-indirect enum MediaType: Hashable {
+nonisolated indirect enum MediaType: Hashable, Sendable {
     case none
     case image(galleryImage: GalleryImage)
     case gallery(galleryImages: [GalleryImage])

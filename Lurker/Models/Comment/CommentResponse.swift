@@ -9,7 +9,7 @@ import Foundation
 
 /// Response structure for Reddit's comments API
 /// The API returns an array with [PostListing, CommentListing]
-struct CommentResponse: Codable {
+nonisolated struct CommentResponse: Codable {
     let postListing: PostListing
     let commentListing: CommentListing
     

@@ -8,7 +8,7 @@
 import SwiftUI
 import Foundation
 
-extension Color {
+nonisolated extension Color {
     /// Initialize Color from hex string
     init(hex: String) {
         let trimHex = hex.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -60,6 +60,8 @@ extension Color {
     static func validatedColor(from hexString: String?) -> Color? {
         guard let hexString = hexString, !hexString.isEmpty else { return nil }
         let color = Color(hex: hexString)
-        return color.isGoodForReadability ? color : .accent
+        // Named lookup instead of the generated `.accent`, which is main-actor isolated;
+        // posts are decoded off the main actor.
+        return color.isGoodForReadability ? color : Color("AccentColor")
     }
 }

@@ -61,6 +61,32 @@ enum RedditAPI {
         return await performRequest(request, responseType: responseType, endpoint: url.absoluteString)
     }
 
+    /// Like `performAuthenticatedRequest(url:responseType:)`, but decodes the response and runs
+    /// `transform` off the main actor, so large listings don't block the UI.
+    static internal func performAuthenticatedRequest<T: Decodable & Sendable, Output: Sendable>(
+        url: URL,
+        responseType: T.Type,
+        transform: @Sendable (T) -> Output
+    ) async -> Output? {
+        guard let request = await createAuthenticatedRequest(url: url) else { return nil }
+        do {
+            let (data, response) = try await URLSession.shared.data(for: request)
+            guard let httpResponse = response as? HTTPURLResponse, httpResponse.statusCode == 200 else { return nil }
+            return try await decode(responseType, from: data, transform: transform)
+        } catch {
+            return nil
+        }
+    }
+
+    @concurrent
+    nonisolated private static func decode<T: Decodable & Sendable, Output: Sendable>(
+        _ type: T.Type,
+        from data: Data,
+        transform: @Sendable (T) -> Output
+    ) async throws -> Output {
+        transform(try JSONDecoder().decode(type, from: data))
+    }
+
     static internal func performPostRequest(url: URL, parameters: String) async -> Bool {
         guard var request = await createAuthenticatedRequest(url: url, method: "POST") else { return false }
         request.httpBody = parameters.data(using: .utf8)

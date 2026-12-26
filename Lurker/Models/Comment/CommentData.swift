@@ -8,7 +8,7 @@
 import Foundation
 
 /// Raw comment data structure matching Reddit's API response
-struct CommentData: Identifiable, Codable, Hashable {
+nonisolated struct CommentData: Identifiable, Codable, Hashable, Sendable {
     let id: String
     let author: String?
     let body: String?
@@ -66,7 +66,7 @@ struct CommentData: Identifiable, Codable, Hashable {
 }
 
 /// Handle replies which can be empty string, nested listing, or null
-enum CommentReplies: Codable {
+nonisolated enum CommentReplies: Codable, Sendable {
     case empty(String)
     case listing(Listing<CommentData>)
     case null

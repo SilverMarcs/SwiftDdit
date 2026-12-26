@@ -8,7 +8,7 @@
 import Foundation
 
 /// Core PostData structure matching Reddit's API response
-struct PostData: Identifiable, Codable, Hashable {
+nonisolated struct PostData: Identifiable, Codable, Hashable, Sendable {
     let id: String
     let title: String
     let author: String
@@ -101,18 +101,18 @@ struct PostData: Identifiable, Codable, Hashable {
 
 // MARK: - Preview Support for High-Quality Images
 
-struct PreviewImg: Codable, Hashable {
+nonisolated struct PreviewImg: Codable, Hashable {
     let url: String?
     let width: Int?
     let height: Int?
 }
 
-struct PreviewImgCollection: Codable, Hashable {
+nonisolated struct PreviewImgCollection: Codable, Hashable {
     let source: PreviewImg?
     let resolutions: [PreviewImg]?
 }
 
-struct RedditVideoPreview: Codable, Hashable {
+nonisolated struct RedditVideoPreview: Codable, Hashable {
     let bitrate_kbps: Double?
     let fallback_url: String?
     let height: Double?
@@ -125,19 +125,19 @@ struct RedditVideoPreview: Codable, Hashable {
     let transcoding_status: String?
 }
 
-struct Preview: Codable, Hashable {
+nonisolated struct Preview: Codable, Hashable {
     let images: [PreviewImgCollection]?
     let reddit_video_preview: RedditVideoPreview?
     let enabled: Bool?
 }
 
-struct Media: Codable, Hashable {
+nonisolated struct Media: Codable, Hashable {
     let type: String?
     let oembed: Oembed?
     let reddit_video: RedditVideo?
 }
 
-struct Oembed: Codable, Hashable {
+nonisolated struct Oembed: Codable, Hashable {
     let provider_url: String?
     let version: String?
     let title: String?
@@ -153,7 +153,7 @@ struct Oembed: Codable, Hashable {
     let author_url: String?
 }
 
-struct RedditVideo: Codable, Hashable {
+nonisolated struct RedditVideo: Codable, Hashable {
     let bitrate_kbps: Double?
     let fallback_url: String?
     let height: Double?
@@ -166,16 +166,16 @@ struct RedditVideo: Codable, Hashable {
     let transcoding_status: String?
 }
 
-struct GalleryData: Codable, Hashable {
+nonisolated struct GalleryData: Codable, Hashable {
     let items: [GalleryDataItem]?
 }
 
-struct GalleryDataItem: Codable, Hashable, Identifiable {
+nonisolated struct GalleryDataItem: Codable, Hashable, Identifiable {
     let media_id: String
     let id: Double
 }
 
-struct MediaMetadataItem: Codable, Hashable, Identifiable {
+nonisolated struct MediaMetadataItem: Codable, Hashable, Identifiable {
     let status: String
     let e: String?
     let m: String?
@@ -184,7 +184,7 @@ struct MediaMetadataItem: Codable, Hashable, Identifiable {
     let id: String?
 }
 
-struct MediaMetadataItemSize: Codable, Hashable {
+nonisolated struct MediaMetadataItemSize: Codable, Hashable {
     let x: Int
     let y: Int
     let u: String?
@@ -192,7 +192,7 @@ struct MediaMetadataItemSize: Codable, Hashable {
 
 // MARK: - Subreddit Detail Support
 
-struct SubredditDetail: Codable, Hashable {
+nonisolated struct SubredditDetail: Codable, Hashable {
     let name: String // Full name like "t5_12hozx"
     let display_name: String?
     let display_name_prefixed: String?

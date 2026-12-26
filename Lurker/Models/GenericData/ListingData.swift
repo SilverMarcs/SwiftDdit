@@ -8,18 +8,18 @@
 import Foundation
 
 // Generic Listing structures for Reddit API responses
-struct Listing<T: Codable>: Codable {
+nonisolated struct Listing<T: Codable>: Codable {
     let kind: String
     let data: ListingData<T>
 }
 
-struct ListingData<T: Codable>: Codable {
+nonisolated struct ListingData<T: Codable>: Codable {
     let after: String?
     let before: String?
     let children: [ListingChild<T>]
 }
 
-struct ListingChild<T: Codable>: Codable {
+nonisolated struct ListingChild<T: Codable>: Codable {
     let kind: String
     let data: T
 }
@@ -32,3 +32,6 @@ typealias SubredditListing = Listing<SubredditData>
 typealias UserListing = Listing<UserData>
 typealias MessageListing = Listing<Message>
 
+extension Listing: Sendable where T: Sendable {}
+extension ListingData: Sendable where T: Sendable {}
+extension ListingChild: Sendable where T: Sendable {}
