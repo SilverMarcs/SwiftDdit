@@ -6,7 +6,6 @@
 //
 
 import SwiftUI
-import WebKit
 import SwiftMediaViewer
 
 struct PostGIFView: View {

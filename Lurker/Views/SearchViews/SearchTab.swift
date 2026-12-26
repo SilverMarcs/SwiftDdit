@@ -6,7 +6,6 @@
 //
 
 import SwiftUI
-import SwiftMediaViewer
 
 struct SearchTab: View {
     @Bindable var navigationManager = NavigationPathManager()

@@ -8,7 +8,6 @@
 import SwiftUI
 
 struct PostsList: View {
-    @Environment(\.isSearching) var isSearching
     @Environment(NavigationPathManager.self) var navigationManager
     @State private var dataSource: PostListDataSource
     @AppStorage(SettingsKeys.persistSort) private var persistSort = false

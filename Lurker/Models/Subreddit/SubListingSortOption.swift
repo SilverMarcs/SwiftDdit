@@ -44,16 +44,6 @@ enum SubListingSortOption: CaseIterable, Identifiable, Equatable {
         }
     }
     
-    var rawValue: String {
-        switch self {
-        case .best: return "best"
-        case .hot: return "hot"
-        case .new: return "new"
-        case .controversial: return "controversial"
-        case .top(_): return "top"
-        }
-    }
-    
     var apiPath: String {
         switch self {
         case .best: return "best"
@@ -77,7 +67,6 @@ enum SubListingSortOption: CaseIterable, Identifiable, Equatable {
             .hot,
             .new,
             .controversial,
-//            .top(.all)
         ]
     }
     
