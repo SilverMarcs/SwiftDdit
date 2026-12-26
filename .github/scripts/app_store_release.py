@@ -37,6 +37,9 @@ import jwt
 
 API = "https://api.appstoreconnect.apple.com"
 DRY_RUN = os.environ.get("DRY_RUN", "") not in ("", "0", "false")
+# Xcode Cloud runs and build processing finish at any second; a short poll
+# shortens the idle tail after each. 20s stays far below the API rate limit.
+POLL_SECONDS = 20
 
 # Version states that can still take a new build. Everything else (released,
 # approved, pending release, replaced, removed) has closed its version number.
@@ -270,7 +273,7 @@ def wait_for_run(asc, workflow_id, sha, branch, retry_failed=False):
                 fail(f"Xcode Cloud run {run_id} did not report its source commit")
             log(f"Xcode Cloud run finished: {a.get('completionStatus')}")
             return a.get("completionStatus"), run_id
-        time.sleep(60)
+        time.sleep(POLL_SECONDS)
     fail("Timed out waiting for Xcode Cloud")
 
 
@@ -294,7 +297,7 @@ def wait_for_builds(asc, run_id):
                     errors.append(f"Build {ref['id']} never reached App Store Connect")
                     b = None
                     break
-                time.sleep(60)
+                time.sleep(POLL_SECONDS)
                 continue
             b = out["data"]
             pre = next((i for i in out.get("included", []) if i["type"] == "preReleaseVersions"), None)
@@ -310,7 +313,7 @@ def wait_for_builds(asc, run_id):
                 b = None
                 break
             log(f"Build {ref['id']} is {state or 'uploading'}; waiting...")
-            time.sleep(60)
+            time.sleep(POLL_SECONDS)
         if not b:
             continue
         platform = pre["attributes"]["platform"]
