@@ -34,16 +34,6 @@ import SwiftUI
         self.hadInitialPost = false
     }
     
-    func updateSort() async {
-        allComments = []
-        visibleComments = []
-        
-        // Load if we don't have a post or if comments are empty
-        if post == nil || allComments.isEmpty {
-            await loadComments()
-        }
-    }
-    
     func loadComments(resetPost: Bool = false) async {
         loadGeneration += 1
         let generation = loadGeneration
@@ -99,8 +89,6 @@ import SwiftUI
                     }
                 }
             }
-        } else {
-            print("PostDetailDataSource: Failed to fetch post with comments")
         }
     }
     
@@ -118,10 +106,7 @@ import SwiftUI
         let fakeId = "temp_\(UUID().uuidString)"
         
         // Find the parent comment in visibleComments to get its depth
-        guard let parentIndex = visibleComments.firstIndex(where: { $0.id == parentId }) else {
-            print("Could not find parent comment with id: \(parentId)")
-            return
-        }
+        guard let parentIndex = visibleComments.firstIndex(where: { $0.id == parentId }) else { return }
         
         let parentComment = visibleComments[parentIndex]
         
@@ -168,9 +153,5 @@ import SwiftUI
     
     private func updateVisibleComments() {
         visibleComments = Comment.applyCollapseState(to: allComments, collapsedIds: collapsedCommentIds)
-    }
-    
-    var commentId: String? {
-        postNavigation.commentId
     }
 }
