@@ -93,7 +93,9 @@ extension RedditAPI {
     @discardableResult
     static func replyToComment(text: String, parentFullname: String) async -> Bool {
         guard let url = URL(string: "\(Self.baseURL)/api/comment") else { return false }
-        let encodedText = text.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
+        // Form bodies treat & = + as syntax, so only unreserved characters stay literal.
+        let unreserved = CharacterSet(charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~")
+        let encodedText = text.addingPercentEncoding(withAllowedCharacters: unreserved) ?? ""
         let parameters = "api_type=json&text=\(encodedText)&thing_id=\(parentFullname)&raw_json=1"
         return await performPostRequest(url: url, parameters: parameters)
     }
