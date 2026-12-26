@@ -20,7 +20,7 @@ struct ContentView: View {
                 ProfileTab()
             }
             
-            if isMacOrPad {
+            if isIPad {
                 Tab("Settings", systemImage: "gear", value: .settings) {
                     NavigationStack {
                         SettingsView()
@@ -33,12 +33,8 @@ struct ContentView: View {
                 SearchTab()
             }
         }
-        #if !os(macOS)
         .tabViewStyle(.sidebarAdaptable)
-        #endif
-        #if os(iOS)
         .tabBarMinimizeBehavior(.onScrollDown)
-        #endif
         .tabViewSearchActivation(.searchTabSelection)
         .task { await StoreManager.shared.start() }
     }

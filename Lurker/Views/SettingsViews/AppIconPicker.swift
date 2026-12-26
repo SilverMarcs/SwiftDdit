@@ -3,7 +3,6 @@
 //  SwiftDdit
 //
 
-#if os(iOS) || os(tvOS) || os(visionOS)
 import SwiftUI
 
 struct AppIconPicker: View {
@@ -50,4 +49,3 @@ struct AppIconPicker: View {
         }
     }
 }
-#endif
