@@ -40,6 +40,12 @@ struct PostsList: View {
                 .frame(maxWidth: .infinity)
                 .listRowInsets(.vertical, 5)
                 .listRowInsets(.horizontal, 6)
+                .onAppear {
+                    // Start the next page a few rows early so it is usually ready by the bottom.
+                    if post.id == dataSource.posts.suffix(5).first?.id {
+                        loadMoreIfNeeded()
+                    }
+                }
             }
             .listRowSeparator(.hidden)
 
@@ -48,11 +54,7 @@ struct PostsList: View {
                 .listRowSeparator(.hidden)
                 .listRowBackground(Color.clear)
                 .onAppear {
-                    if !dataSource.isLoading && dataSource.after != nil && dataSource.searchText.isEmpty {
-                        Task {
-                            await dataSource.loadMorePosts()
-                        }
-                    }
+                    loadMoreIfNeeded()
                 }
 
             if dataSource.isLoading {
@@ -105,6 +107,14 @@ struct PostsList: View {
                         }
                     }
                 }
+        }
+    }
+
+    private func loadMoreIfNeeded() {
+        if !dataSource.isLoading && dataSource.after != nil && dataSource.searchText.isEmpty {
+            Task {
+                await dataSource.loadMorePosts()
+            }
         }
     }
 }
