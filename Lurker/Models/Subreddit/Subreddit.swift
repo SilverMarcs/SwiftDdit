@@ -18,7 +18,6 @@ struct Subreddit: Identifiable, Hashable {
     let isSubscribed: Bool
     let publicDescription: String
     let color: Color?
-    var isDetailed: Bool = true
     
     // Pre-computed formatted values
     let formattedSubscriberCount: String
@@ -93,7 +92,6 @@ struct Subreddit: Identifiable, Hashable {
         self.isSubscribed = false
         self.publicDescription = ""
         self.color = nil
-        self.isDetailed = false
         
         // Pre-compute formatted subscriber count
         self.formattedSubscriberCount = 0.formatted

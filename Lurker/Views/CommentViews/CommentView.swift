@@ -18,8 +18,6 @@ struct CommentView: View {
     @State private var showReplySheet = false
     @State private var showTextSelection = false
 
-    private let maxDepth = 8
-
     var body: some View {
         Button {
             if comment.hasChildren {

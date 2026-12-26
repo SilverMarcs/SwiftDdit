@@ -10,7 +10,6 @@ import SwiftMediaViewer
 
 struct CompactPostView: View {
     let post: Post
-    var isPreview: Bool = false
 
     @Environment(NavigationPathManager.self) var navigationManager
 

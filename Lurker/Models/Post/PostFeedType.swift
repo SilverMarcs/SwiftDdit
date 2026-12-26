@@ -140,26 +140,6 @@ enum PostFeedType: Identifiable, Hashable {
         }
     }
 
-    /// Whether this feed shows subreddit-specific content
-    var isSubredditSpecific: Bool {
-        switch self {
-        case .subreddit:
-            return true
-        case .home, .popular, .all, .saved, .user:
-            return false
-        }
-    }
-
-    /// Whether this feed shows user-specific content
-    var isUserSpecific: Bool {
-        switch self {
-        case .saved, .user:
-            return true
-        case .home, .popular, .all, .subreddit:
-            return false
-        }
-    }
-
     var subreddit: Subreddit? {
         switch self {
         case .subreddit(let subreddit):

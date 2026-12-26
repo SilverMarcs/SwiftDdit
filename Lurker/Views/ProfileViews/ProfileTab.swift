@@ -6,7 +6,6 @@
 //
 
 import SwiftUI
-import SwiftMediaViewer
 
 struct ProfileTab: View {
     @State private var navigationManager = NavigationPathManager()
