@@ -20,6 +20,8 @@ import SwiftUI
     
     @ObservationIgnored private let postNavigation: PostNavigation
     @ObservationIgnored private var hadInitialPost: Bool
+    /// Bumped by every comment load, so a slower older load (e.g. a previous sort) can't overwrite a newer one.
+    @ObservationIgnored private var loadGeneration = 0
     
     init(post: Post) {
         self.postNavigation = PostNavigation(from: post)
@@ -43,10 +45,12 @@ import SwiftUI
     }
     
     func loadComments(resetPost: Bool = false) async {
+        loadGeneration += 1
+        let generation = loadGeneration
         isLoading = true
         
         defer {
-            isLoading = false
+            if generation == loadGeneration { isLoading = false }
         }
         
         // Determine which subreddit and post ID to use
@@ -71,6 +75,8 @@ import SwiftUI
             postID: postId,
             sort: sortOption
         ) {
+            guard generation == loadGeneration else { return }
+            
             // Extract post, flat comments, and after token
             let (fetchedPost, fetchedComments, _) = result
             
