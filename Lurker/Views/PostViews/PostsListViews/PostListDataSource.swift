@@ -15,6 +15,8 @@ import SwiftUI
     var searchText = ""
 
     @ObservationIgnored private let feedType: PostFeedType
+    /// Bumped by every load that replaces the list, so results from older loads are dropped.
+    @ObservationIgnored private var loadGeneration = 0
 
     init(feedType: PostFeedType) {
         self.feedType = feedType
@@ -22,50 +24,54 @@ import SwiftUI
     }
     
     func loadInitialPosts() async {
-        guard !isLoading else { return }
         posts = []
         searchText = ""  // Clear search when loading initial posts
         
-        isLoading = true
-        await fetchPosts(isRefresh: true)
-        isLoading = false
+        await reloadPosts()
     }
     
     func loadMorePosts() async {
         guard !isLoading && after != nil else { return }
         
         isLoading = true
-        await fetchPosts(isRefresh: false)
-        isLoading = false
+        let generation = loadGeneration
+        await fetchPosts(isRefresh: false, generation: generation)
+        if generation == loadGeneration { isLoading = false }
     }
     
     func refreshPosts() async {
-        await fetchPosts(isRefresh: true)
+        await reloadPosts()
     }
     
     func searchPosts(_ query: String) async {
         guard feedType.supportsSearch else { return }
-        guard !isLoading else { return }
         
         searchText = query.trimmingCharacters(in: .whitespacesAndNewlines)
         posts = []
         after = nil
         
-        isLoading = true
-        await fetchPosts(isRefresh: true)
-        isLoading = false
+        await reloadPosts()
     }
     
-    private func fetchPosts(isRefresh: Bool) async {
+    /// Starts a load that supersedes any in-flight one, even if a load is already running.
+    private func reloadPosts() async {
+        loadGeneration += 1
+        let generation = loadGeneration
+        isLoading = true
+        await fetchPosts(isRefresh: true, generation: generation)
+        if generation == loadGeneration { isLoading = false }
+    }
+    
+    private func fetchPosts(isRefresh: Bool, generation: Int) async {
         let afterParam = isRefresh ? nil : after
         
         if !searchText.isEmpty {
             let subredditName = feedType.subreddit?.displayName
             let searchResults = await RedditAPI.searchPosts(searchText, subreddit: subredditName, limit: 20)
-            guard let searchResults else { return }
+            guard let searchResults, generation == loadGeneration else { return }
             
             withAnimation {
-                posts.append(contentsOf: searchResults)
+                posts = searchResults
             }
             // Search doesn't support pagination in the same way, so we reset after
             after = nil
@@ -80,7 +86,7 @@ import SwiftUI
                 limit: 20
             )
             
-            guard let (newPosts, newAfter) = result else { return }
+            guard let (newPosts, newAfter) = result, generation == loadGeneration else { return }
             if isRefresh {
                 withAnimation {
                     posts = newPosts
