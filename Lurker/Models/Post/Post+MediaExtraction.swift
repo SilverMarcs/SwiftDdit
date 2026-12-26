@@ -19,12 +19,7 @@ extension Post {
         if let crosspostParentList = data.crosspost_parent_list,
            let originalPostData = crosspostParentList.first {
             let originalPost = Post(from: originalPostData)
-            let mediaType = MediaType.repost(originalPost: originalPost)
-            
-            // Prefetch images from the repost immediately
-            MediaURLExtractor.extractAndPrefetchURLs(from: mediaType)
-            
-            return mediaType
+            return MediaType.repost(originalPost: originalPost)
         }
         
         let url = data.url
@@ -38,12 +33,7 @@ extension Post {
             let galleryImages = extractAllGalleryImages(from: galleryData, metadata: metadata)
             
             if !galleryImages.isEmpty {
-                let mediaType = MediaType.gallery(galleryImages: galleryImages)
-                
-                // Prefetch all gallery images immediately
-                MediaURLExtractor.extractAndPrefetchURLs(from: mediaType)
-                
-                return mediaType
+                return MediaType.gallery(galleryImages: galleryImages)
             }
         }
         
@@ -54,12 +44,7 @@ extension Post {
             let dimensions = (videoPreview.width != nil && videoPreview.height != nil) ? 
                 CGSize(width: videoPreview.width!, height: videoPreview.height!) : nil
             let thumbnailURL = extractVideoPosterURL(from: data)
-            let mediaType = MediaType.video(videoURL: hlsURL, dimensions: dimensions, thumbnailURL: thumbnailURL)
-            
-            // Prefetch video thumbnail immediately
-            MediaURLExtractor.extractAndPrefetchURLs(from: mediaType)
-            
-            return mediaType
+            return MediaType.video(videoURL: hlsURL, dimensions: dimensions, thumbnailURL: thumbnailURL)
         }
         
         if let redditVideo = data.media?.reddit_video,
@@ -68,12 +53,7 @@ extension Post {
             let dimensions = (redditVideo.width != nil && redditVideo.height != nil) ? 
                 CGSize(width: redditVideo.width!, height: redditVideo.height!) : nil
             let thumbnailURL = extractVideoPosterURL(from: data)
-            let mediaType = MediaType.video(videoURL: hlsURL, dimensions: dimensions, thumbnailURL: thumbnailURL)
-            
-            // Prefetch video thumbnail immediately
-            MediaURLExtractor.extractAndPrefetchURLs(from: mediaType)
-            
-            return mediaType
+            return MediaType.video(videoURL: hlsURL, dimensions: dimensions, thumbnailURL: thumbnailURL)
         }
         
         // PRIORITY 3: YouTube Videos
@@ -89,12 +69,7 @@ extension Post {
                     url: thumbnailURL,
                     dimensions: CGSize(width: width, height: height)
                 ) {
-                    let mediaType = MediaType.youtube(videoID: videoID, galleryImage: galleryImage)
-                    
-                    // Prefetch YouTube thumbnail immediately
-                    MediaURLExtractor.extractAndPrefetchURLs(from: mediaType)
-                    
-                    return mediaType
+                    return MediaType.youtube(videoID: videoID, galleryImage: galleryImage)
                 }
             }
             
@@ -105,12 +80,7 @@ extension Post {
                     url: thumbnailURL,
                     dimensions: nil
                 ) {
-                    let mediaType = MediaType.youtube(videoID: videoID, galleryImage: galleryImage)
-                    
-                    // Prefetch YouTube thumbnail immediately
-                    MediaURLExtractor.extractAndPrefetchURLs(from: mediaType)
-                    
-                    return mediaType
+                    return MediaType.youtube(videoID: videoID, galleryImage: galleryImage)
                 }
             }
         }
@@ -118,12 +88,7 @@ extension Post {
         // PRIORITY 4: Direct video files
         let videoFormats = [".mov", ".mp4", ".avi", ".mkv", ".flv", ".wmv", ".mpg", ".mpeg", ".webm"]
         if videoFormats.contains(where: { url.hasSuffix($0) }) {
-            let mediaType = MediaType.video(videoURL: url, dimensions: nil, thumbnailURL: nil)
-            
-            // Prefetch video thumbnail immediately
-            MediaURLExtractor.extractAndPrefetchURLs(from: mediaType)
-            
-            return mediaType
+            return MediaType.video(videoURL: url, dimensions: nil, thumbnailURL: nil)
         }
         
         // PRIORITY 5: GIF detection (including animated) - improved detection
@@ -134,61 +99,25 @@ extension Post {
            (domain.contains("imgur") && (url.contains("gif") || url.contains("gifv"))) {
             let (imageURL, dimensions) = extractHighQualityImageWithDimensions(from: data)
             if let galleryImage = createGalleryImage(url: imageURL, dimensions: dimensions) {
-                let mediaType = MediaType.gif(galleryImage: galleryImage)
-                
-                // Prefetch GIF image immediately
-                MediaURLExtractor.extractAndPrefetchURLs(from: mediaType)
-                
-                return mediaType
+                return MediaType.gif(galleryImage: galleryImage)
             }
         }
         
         // PRIORITY 6: Direct image formats
         let imageFormats = [".gif", ".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tiff", ".svg", ".ico", ".heic", ".heif"]
         if imageFormats.contains(where: { url.hasSuffix($0) }) || 
-           domain.contains("i.redd.it") || domain.contains("i.imgur.com") {
+           domain.contains("i.redd.it") || domain.contains("i.imgur.com") ||
+           (data.preview?.images?.isEmpty == false && (url.contains("i.redd.it") || url.contains("i.imgur.com"))) {
             let (imageURL, dimensions) = extractHighQualityImageWithDimensions(from: data)
             if let galleryImage = createGalleryImage(url: imageURL, dimensions: dimensions) {
-                let mediaType = MediaType.image(galleryImage: galleryImage)
-                
-                // Prefetch image immediately
-                MediaURLExtractor.extractAndPrefetchURLs(from: mediaType)
-                
-                return mediaType
+                return MediaType.image(galleryImage: galleryImage)
             }
         }
         
-        // PRIORITY 7: Preview images (high quality conversion) - Better detection
-        if let preview = data.preview,
-           let images = preview.images,
-           !images.isEmpty {
-            let (imageURL, dimensions) = extractHighQualityImageWithDimensions(from: data)
-            if let imageURL = imageURL {
-                // Check if this is actually an image or just a link preview
-                let imageFormats = [".gif", ".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tiff", ".svg", ".ico", ".heic", ".heif"]
-                let isDirectImage = imageFormats.contains(where: { url.hasSuffix($0) }) || 
-                                  url.contains("i.redd.it") || url.contains("i.imgur.com")
-                
-                if isDirectImage, let galleryImage = createGalleryImage(url: imageURL, dimensions: dimensions) {
-                    let mediaType = MediaType.image(galleryImage: galleryImage)
-                    
-                    // Prefetch preview image immediately
-                    MediaURLExtractor.extractAndPrefetchURLs(from: mediaType)
-                    
-                    return mediaType
-                }
-            }
-        }
-        
-        // PRIORITY 8: External links with rich metadata - extract from any domain
+        // PRIORITY 7: External links with rich metadata - extract from any domain
         if !url.isEmpty && url != data.permalink && !data.is_self {
             let linkMetadata = extractLinkMetadata(from: data)
-            let mediaType = MediaType.link(metadata: linkMetadata)
-            
-            // Prefetch link thumbnail if available immediately
-            MediaURLExtractor.extractAndPrefetchURLs(from: mediaType)
-            
-            return mediaType
+            return MediaType.link(metadata: linkMetadata)
         }
         
         return .none
