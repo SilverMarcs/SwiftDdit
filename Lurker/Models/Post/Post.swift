@@ -24,7 +24,6 @@ nonisolated struct Post: Identifiable, Hashable, Equatable, Votable, Sendable {
     let thumbnail: String?
     let linkFlairText: String?
     let selftext: String
-    let downs: Int
     let linkFlairTextColor: String?
     let linkFlairBackgroundColor: String?
     let over18: Bool?
@@ -70,7 +69,6 @@ nonisolated struct Post: Identifiable, Hashable, Equatable, Votable, Sendable {
         self.thumbnail = postData.thumbnail
         self.linkFlairText = postData.link_flair_text
         self.selftext = postData.selftext
-        self.downs = postData.downs
         self.linkFlairTextColor = postData.link_flair_text_color
         self.linkFlairBackgroundColor = postData.link_flair_background_color
         self.over18 = postData.over_18

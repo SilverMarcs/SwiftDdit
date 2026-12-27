@@ -7,43 +7,25 @@
 
 import Foundation
 
-/// Raw comment data structure matching Reddit's API response
+/// The fields of a Reddit comment (`t1`) that the app reads.
+///
+/// Only the keys the app uses are declared, so an unexpected type in an unused
+/// key can't fail the whole comment page.
 nonisolated struct CommentData: Identifiable, Codable, Hashable, Sendable {
     let id: String
     let author: String?
     let body: String?
-    let body_html: String?
     let created_utc: Double?
     let score: Int?
     let ups: Int?
-    let downs: Int?
     let likes: Bool?
-    let saved: Bool?
-    let archived: Bool?
     let depth: Int?
-    let permalink: String?
     let parent_id: String?
-    let link_id: String?
-    let subreddit: String?
-    let subreddit_id: String?
-    let name: String?
-    let author_fullname: String?
     let author_flair_text: String?
     let author_flair_background_color: String?
     let is_submitter: Bool?
-    let send_replies: Bool?
-    let collapsed: Bool?
-    let count: Int?
-    let children: [String]?
-    let mod_reports: [String]?
-    let num_reports: Int?
     let distinguished: String?
     let stickied: Bool?
-    let locked: Bool?
-    let can_gild: Bool?
-    let gilded: Int?
-    let total_awards_received: Int?
-    let top_awarded_type: String?
 
     // Embedded media (giphy gifs, reddit-hosted images) referenced from body markdown
     let media_metadata: [String: MediaMetadataItem?]?
