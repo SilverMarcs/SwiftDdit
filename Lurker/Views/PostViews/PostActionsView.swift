@@ -13,7 +13,7 @@ struct PostActionsView: View {
 
     init(post: Post) {
         self.post = post
-        viewModel = VoteActionViewModel(item: post, targetType: .post)
+        viewModel = VoteActionViewModel.model(for: post, targetType: .post)
     }
     
     var body: some View {
