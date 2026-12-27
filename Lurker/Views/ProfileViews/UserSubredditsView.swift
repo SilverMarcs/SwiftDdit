@@ -15,27 +15,27 @@ struct UserSubredditsView: View {
     @State private var searchText = ""
 
     var body: some View {
+        let sections = listSections
+
         List {
             UserLinks()
 
-            if !favoriteSubreddits.isEmpty {
+            if !sections.favorites.isEmpty {
                 Section("Favorites") {
-                    ForEach(favoriteSubreddits, id: \.id) { subreddit in
+                    ForEach(sections.favorites, id: \.id) { subreddit in
                         SubredditRowView(subreddit: subreddit, showsFavoriteButton: true)
                     }
                 }
                 .sectionIndexLabel("★")
             }
 
-            ForEach(sortedSectionKeys, id: \.self) { letter in
-                Section(letter) {
-                    if let subredditsInSection = groupedSubreddits[letter] {
-                        ForEach(subredditsInSection.sorted { $0.displayName < $1.displayName }, id: \.id) { subreddit in
-                            SubredditRowView(subreddit: subreddit, showsFavoriteButton: true)
-                        }
+            ForEach(sections.lettered, id: \.letter) { section in
+                Section(section.letter) {
+                    ForEach(section.subreddits, id: \.id) { subreddit in
+                        SubredditRowView(subreddit: subreddit, showsFavoriteButton: true)
                     }
                 }
-                .sectionIndexLabel(letter)
+                .sectionIndexLabel(section.letter)
             }
         }
         .overlay {
@@ -79,27 +79,33 @@ struct UserSubredditsView: View {
         }
     }
 
-    private var filteredSubreddits: [Subreddit] {
-        searchText.isEmpty ? subreddits : subreddits.filter { $0.displayName.localizedCaseInsensitiveContains(searchText) }
+    private struct LetterSection {
+        let letter: String
+        let subreddits: [Subreddit]
     }
 
+    /// Filters and groups the list in one pass. Body reads this once; recomputing per section
+    /// made each keystroke in the filter field cost O(sections x subscriptions).
     /// Favorited subreddits surface in their own top section, so they're excluded
     /// from the lettered sections below to avoid duplicates.
-    private var favoriteSubreddits: [Subreddit] {
-        filteredSubreddits
-            .filter { favorites.isFavorite($0) }
-            .sorted { $0.displayName < $1.displayName }
-    }
+    private var listSections: (favorites: [Subreddit], lettered: [LetterSection]) {
+        var favoriteSubreddits: [Subreddit] = []
+        var nonFavorites: [Subreddit] = []
+        for subreddit in subreddits where searchText.isEmpty || subreddit.displayName.localizedCaseInsensitiveContains(searchText) {
+            if favorites.isFavorite(subreddit) {
+                favoriteSubreddits.append(subreddit)
+            } else {
+                nonFavorites.append(subreddit)
+            }
+        }
 
-    private var groupedSubreddits: [String: [Subreddit]] {
-        let nonFavorites = filteredSubreddits.filter { !favorites.isFavorite($0) }
-        return Dictionary(grouping: nonFavorites) { subreddit in
+        let grouped = Dictionary(grouping: nonFavorites) { subreddit in
             String(subreddit.displayName.prefix(1).uppercased())
         }
-    }
-
-    private var sortedSectionKeys: [String] {
-        groupedSubreddits.keys.sorted()
+        let lettered = grouped.keys.sorted().map { letter in
+            LetterSection(letter: letter, subreddits: grouped[letter, default: []].sorted { $0.displayName < $1.displayName })
+        }
+        return (favoriteSubreddits.sorted { $0.displayName < $1.displayName }, lettered)
     }
 
     private func fetchSubreddits() async {
