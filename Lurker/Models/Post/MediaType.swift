@@ -62,6 +62,8 @@ nonisolated indirect enum MediaType: Hashable, Sendable {
     case youtube(videoID: String, galleryImage: GalleryImage)
     case link(metadata: LinkMetadata)
     case gif(galleryImage: GalleryImage)
+    /// A GIF post played from Reddit's MP4 rendition of it.
+    case gifVideo(videoURL: String, dimensions: CGSize, posterURL: String)
     case repost(originalPost: Post)
     
     var hasMedia: Bool {
@@ -83,6 +85,8 @@ nonisolated indirect enum MediaType: Hashable, Sendable {
             return galleryImage.url
         case .gif(let galleryImage):
             return galleryImage.url
+        case .gifVideo(_, _, let posterURL):
+            return posterURL
         case .link(let metadata):
             return metadata.thumbnailURL
         case .none, .repost:

@@ -29,6 +29,10 @@ struct PostMediaView: View {
         
       case .gif(let galleryImage):
           PostGIFView(galleryImage: galleryImage)
+
+      case .gifVideo(let videoURL, let dimensions, let posterURL):
+          // Taps on a playing GIF do nothing, as they did in the GIF's web view.
+          PostVideoView(videoURL: videoURL, dimensions: dimensions, thumbnailURL: posterURL, opensViewer: false)
         
       case .repost(let originalPost):
           PostRepostView(originalPost: originalPost)

@@ -110,6 +110,17 @@ nonisolated struct PreviewImg: Codable, Hashable {
 nonisolated struct PreviewImgCollection: Codable, Hashable {
     let source: PreviewImg?
     let resolutions: [PreviewImg]?
+    let variants: PreviewVariants?
+}
+
+/// Other encodings of an animated preview. A GIF post carries an `mp4` transcode.
+nonisolated struct PreviewVariants: Codable, Hashable {
+    let mp4: PreviewRenditions?
+}
+
+nonisolated struct PreviewRenditions: Codable, Hashable {
+    let source: PreviewImg?
+    let resolutions: [PreviewImg]?
 }
 
 nonisolated struct RedditVideoPreview: Codable, Hashable {

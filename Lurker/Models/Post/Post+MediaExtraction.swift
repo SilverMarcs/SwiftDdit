@@ -97,6 +97,9 @@ nonisolated extension Post {
            domain.contains("gfycat") || 
            domain.contains("redgifs") ||
            (domain.contains("imgur") && (url.contains("gif") || url.contains("gifv"))) {
+            if let video = gifVideo(from: data) {
+                return video
+            }
             let (imageURL, dimensions) = extractHighQualityImageWithDimensions(from: data)
             if let galleryImage = createGalleryImage(url: imageURL, dimensions: dimensions) {
                 return MediaType.gif(galleryImage: galleryImage)
@@ -141,6 +144,35 @@ nonisolated extension Post {
             }
         }
         return extractHighQualityImageWithDimensions(from: data).url
+    }
+
+    /// Reddit's MP4 transcode of a GIF post, to play as a looping video instead of the GIF.
+    ///
+    /// The MP4 is several times smaller than the GIF and plays through AVPlayer, where
+    /// the GIF needs a WebKit page per post. Picks the smallest rendition as wide as
+    /// the feed, with a still preview frame as the poster. Returns `nil`, so the post
+    /// keeps the GIF, unless the video URL, poster and size are all present.
+    private static func gifVideo(from data: PostData) -> MediaType? {
+        guard let image = data.preview?.images?.first, let mp4 = image.variants?.mp4 else { return nil }
+        let feedWidth = 1080
+        let candidates = ((mp4.resolutions ?? []) + [mp4.source].compactMap(\.self))
+            .filter { !($0.url ?? "").isEmpty }
+        let rendition = candidates
+            .filter { ($0.width ?? 0) >= feedWidth }
+            .min { ($0.width ?? 0) < ($1.width ?? 0) }
+            ?? candidates.max { ($0.width ?? 0) < ($1.width ?? 0) }
+        guard let videoURL = rendition?.url.map({ $0.replacing("&amp;", with: "&") }),
+              URL(string: videoURL) != nil,
+              let width = image.source?.width, let height = image.source?.height,
+              width > 0, height > 0,
+              let poster = uncroppedRenditionURL(of: image)
+                ?? image.source?.url.map({ $0.replacing("&amp;", with: "&") }),
+              !poster.isEmpty else { return nil }
+        return .gifVideo(
+            videoURL: videoURL,
+            dimensions: CGSize(width: width, height: height),
+            posterURL: poster
+        )
     }
 
     /// Extract high-quality image URL with dimensions from PostData
