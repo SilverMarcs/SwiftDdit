@@ -19,59 +19,66 @@ struct PostDetailView: View {
     }
 
     var body: some View {
-        ScrollView {
-            LazyVStack(alignment: .leading) {
-                if let post = dataSource.post {
-                    PostView(
-                        post: post,
-                        isCompact: false,
-                        addOptimisticTopLevelComment: dataSource.addOptimisticTopLevelComment
-                    )
+        ScrollViewReader { proxy in
+            ScrollView {
+                LazyVStack(alignment: .leading) {
+                    if let post = dataSource.post {
+                        PostView(
+                            post: post,
+                            isCompact: false,
+                            addOptimisticTopLevelComment: dataSource.addOptimisticTopLevelComment
+                        )
                     
-                    Divider()
-                }
+                        Divider()
+                    }
                 
-                if dataSource.isLoading {
-                    LoadingIndicator()
-                        .id(UUID())
-                        .padding()
+                    if dataSource.isLoading {
+                        LoadingIndicator()
+                            .id(UUID())
+                            .padding()
                     
-                } else if !dataSource.visibleComments.isEmpty {
-                    Text("Comments")
-                        .font(.title2)
-                        .fontWeight(.bold)
-                        .padding(.vertical, 10)
+                    } else if !dataSource.visibleComments.isEmpty {
+                        Text("Comments")
+                            .font(.title2)
+                            .fontWeight(.bold)
+                            .padding(.vertical, 10)
 
-                    ForEach(dataSource.visibleComments) { comment in
-                        VStack(spacing: 8) {
-                            if comment.depth == 0 && comment.id != dataSource.visibleComments.first?.id {
-                                Rectangle()
-                                    .fill(.background.secondary)
-                                    .frame(height: 6)
-                                    .padding(.horizontal, -15)
-                            } else if comment.id != dataSource.visibleComments.first?.id {
-                                Divider()
-                            }
+                        ForEach(dataSource.visibleComments) { comment in
+                            VStack(spacing: 8) {
+                                if comment.depth == 0 && comment.id != dataSource.visibleComments.first?.id {
+                                    Rectangle()
+                                        .fill(.background.secondary)
+                                        .frame(height: 6)
+                                        .padding(.horizontal, -15)
+                                } else if comment.id != dataSource.visibleComments.first?.id {
+                                    Divider()
+                                }
                             
-                            CommentView(
-                                comment: comment,
-                                isCollapsed: dataSource.collapsedCommentIds.contains(comment.id)
-                            ) { commentId in
-                                dataSource.toggleCommentCollapse(commentId)
+                                CommentView(
+                                    comment: comment,
+                                    isCollapsed: dataSource.collapsedCommentIds.contains(comment.id)
+                                ) { commentId in
+                                    dataSource.toggleCommentCollapse(commentId)
+                                }
+                                .environment(\.addOptimisticComment, dataSource.addOptimisticComment)
                             }
-                            .environment(\.addOptimisticComment, dataSource.addOptimisticComment)
                         }
                     }
                 }
+                .frame(maxWidth: 800, alignment: .center)
+                .frame(maxWidth: .infinity)
+                .contentShape(.rect)
+                .scenePadding(.horizontal)
+                .scenePadding(.bottom)
             }
-            .frame(maxWidth: 800, alignment: .center)
-            .frame(maxWidth: .infinity)
-            .contentShape(.rect)
-            .scenePadding(.horizontal)
-            .scenePadding(.bottom)
-            .scrollTargetLayout()
+            .onChange(of: dataSource.pendingScrollTarget) { _, commentId in
+                guard let commentId else { return }
+                dataSource.pendingScrollTarget = nil
+                withAnimation {
+                    proxy.scrollTo(commentId, anchor: .bottom)
+                }
+            }
         }
-        .scrollPosition($dataSource.scrollPosition)
         .task {
             if dataSource.allComments.isEmpty {
                 await dataSource.loadComments()

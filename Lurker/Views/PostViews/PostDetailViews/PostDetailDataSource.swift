@@ -16,7 +16,9 @@ import SwiftUI
     private(set) var collapsedCommentIds: Set<String> = []
     private(set) var isLoading = true
     var sortOption: CommentSortOption = .confidence
-    var scrollPosition = ScrollPosition(idType: Comment.ID.self)
+    /// Comment to scroll to once comments load. The view scrolls to it and clears it.
+    /// Not a bound ScrollPosition: scrolling writes that every frame and re-runs the whole view body.
+    var pendingScrollTarget: Comment.ID?
     
     @ObservationIgnored private let postNavigation: PostNavigation
     @ObservationIgnored private var hadInitialPost: Bool
@@ -83,9 +85,7 @@ import SwiftUI
                 if let commentId = self.postNavigation.commentId {
                     Task {
                         try? await Task.sleep(nanoseconds: 250_000_000)
-                        withAnimation {
-                            self.scrollPosition.scrollTo(id: commentId, anchor: .bottom)
-                        }
+                        self.pendingScrollTarget = commentId
                     }
                 }
             }
