@@ -7,7 +7,7 @@
 
 import Foundation
 
-extension Int {
+nonisolated extension Int {
     /// Format large numbers with k (thousands) or M (millions) suffix
     /// Examples: 1500 -> "1.5k", 1500000 -> "1.5M"
     var formatted: String {
@@ -34,7 +34,7 @@ extension Int {
     }
 }
 
-extension Optional where Wrapped == Int {
+nonisolated extension Optional where Wrapped == Int {
     var formatted: String {
         switch self {
         case .some(let value):

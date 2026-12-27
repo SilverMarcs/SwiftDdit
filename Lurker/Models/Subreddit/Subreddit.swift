@@ -9,7 +9,7 @@ import Foundation
 import SwiftUI
 
 /// Subreddit model with only necessary properties
-struct Subreddit: Identifiable, Hashable {
+nonisolated struct Subreddit: Identifiable, Hashable {
     let id: String
     let displayName: String
     let displayNamePrefixed: String

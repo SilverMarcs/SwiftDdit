@@ -9,7 +9,7 @@ import Foundation
 import SwiftUI
 
 /// Contains only essential information needed for basic post display
-struct Post: Identifiable, Hashable, Equatable, Votable {
+nonisolated struct Post: Identifiable, Hashable, Equatable, Votable, Sendable {
     let id: String
     let title: String
     let author: String

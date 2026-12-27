@@ -74,16 +74,14 @@ extension RedditAPI {
     }
     
     private static func fetchPostsFromURL(url: URL) async -> ([Post], String?)? {
-        guard let listingResponse = await performAuthenticatedRequest(url: url, responseType: PostListingResponse.self) else {
-            return nil
+        await performAuthenticatedRequest(url: url, responseType: PostListingResponse.self) { listingResponse in
+            let posts = listingResponse.data.children.compactMap { child -> Post? in
+                guard child.kind == "t3" else { return nil }
+                return Post(from: child.data)
+            }
+
+            return (posts, listingResponse.data.after)
         }
-        
-        let posts = listingResponse.data.children.compactMap { child -> Post? in
-            guard child.kind == "t3" else { return nil }
-            return Post(from: child.data)
-        }
-        
-        return (posts, listingResponse.data.after)
     }
     
     // MARK: - Post Actions

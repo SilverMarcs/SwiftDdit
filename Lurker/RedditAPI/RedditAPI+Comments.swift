@@ -28,26 +28,24 @@ extension RedditAPI {
             return nil
         }
         
-        guard let response = await performAuthenticatedRequest(url: url, responseType: CommentResponse.self) else {
-            return nil
+        return await performAuthenticatedRequest(url: url, responseType: CommentResponse.self) { response in
+            // Extract post data
+            let post: Post?
+            if let postData = response.postListing.data.children.first?.data {
+                post = Post(from: postData)
+            } else {
+                post = nil
+            }
+
+            let commentDataArray = response.commentListing.data.children.compactMap { child -> CommentData? in
+                guard child.kind == "t1" else { return nil }
+                return child.data
+            }
+
+            let comments = Comment.flattenCommentData(commentDataArray)
+
+            return (post, comments, response.after)
         }
-        
-        // Extract post data
-        let post: Post?
-        if let postData = response.postListing.data.children.first?.data {
-            post = Post(from: postData)
-        } else {
-            post = nil
-        }
-        
-        let commentDataArray = response.commentListing.data.children.compactMap { child -> CommentData? in
-            guard child.kind == "t1" else { return nil }
-            return child.data
-        }
-        
-        let comments = Comment.flattenCommentData(commentDataArray)
-        
-        return (post, comments, response.after)
     }
 
     // MARK: - URL Building

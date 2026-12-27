@@ -8,7 +8,7 @@
 import Foundation
 
 // MARK: - Time Formatting
-extension Double {
+nonisolated extension Double {
     /// Format Unix timestamp to relative time string (e.g., "2h", "5d", "now")
     var timeAgo: String {
         let timeInterval = Date().timeIntervalSince1970 - self
@@ -27,7 +27,7 @@ extension Double {
     }
 }
 
-extension Optional where Wrapped == Double {
+nonisolated extension Optional where Wrapped == Double {
     var timeAgo: String? {
         switch self {
         case .some(let value):
