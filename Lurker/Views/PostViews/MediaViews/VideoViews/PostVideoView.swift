@@ -8,6 +8,8 @@ struct PostVideoView: View {
     let videoURL: String
     let dimensions: CGSize?
     let thumbnailURL: String?
+    /// Whether a tap on the playing video opens the fullscreen viewer.
+    var opensViewer = true
     
     @State private var showVideo = false
 
@@ -31,6 +33,14 @@ struct PostVideoView: View {
                 .background {
                     CachedAsyncImage(url: URL(string: thumbnailURL ?? ""), targetSize: 1000) {
                         Color.black
+                    }
+                }
+                .overlay {
+                    if !opensViewer {
+                        // Takes the tap before the video's viewer button can.
+                        Color.clear
+                            .contentShape(.rect)
+                            .onTapGesture {}
                     }
                 }
                 .id(videoURL)
