@@ -19,24 +19,22 @@ struct PostYouTubeView: View {
 
     @State private var showsPlayer = false
     @State private var isVisible = true
-    @State private var page: WebPage
+    /// Whether most of the placeholder is on screen, which starts autoplay.
+    @State private var isMostlyVisible = false
+    /// Created only once the player is wanted: each page loads about 0.9 MB
+    /// of YouTube player and starts its own web content process.
+    @State private var page: WebPage?
 
-    init(videoID: String, galleryImage: GalleryImage) {
-        self.videoID = videoID
-        self.galleryImage = galleryImage
-
-        var configuration = WebPage.Configuration()
-        configuration.defaultNavigationPreferences.allowsContentJavaScript = true
-        configuration.mediaPlaybackBehavior = .allowsInlinePlayback
-        _page = State(initialValue: WebPage(configuration: configuration))
-    }
+    /// How long autoplay waits with the row on screen, so rows that are only
+    /// prefetched or scrolled past never load the player.
+    private static let autoplayDelay = Duration.milliseconds(300)
 
     var body: some View {
-        if autoplay || showsPlayer {
+        if autoplay || showsPlayer, let page {
             WebView(page)
                 .webViewBackForwardNavigationGestures(.disabled)
                 .task(id: loadKey) {
-                    await loadPlayerHTML()
+                    await loadPlayerHTML(in: page)
                 }
                 .onScrollVisibilityChange(threshold: 0.1) { isVisible in
                     self.isVisible = isVisible
@@ -60,14 +58,34 @@ struct PostYouTubeView: View {
             YouTubePlaceholderView(galleryImage: galleryImage) {
                 showsPlayer = true
             }
+            .onScrollVisibilityChange(threshold: 0.6) { isMostlyVisible = $0 }
+            .task(id: wantsPlayer) {
+                guard wantsPlayer, page == nil else { return }
+                if !showsPlayer {
+                    try? await Task.sleep(for: Self.autoplayDelay)
+                    guard !Task.isCancelled else { return }
+                }
+                page = Self.makePage()
+            }
         }
+    }
+
+    private var wantsPlayer: Bool {
+        showsPlayer || (autoplay && isMostlyVisible)
+    }
+
+    private static func makePage() -> WebPage {
+        var configuration = WebPage.Configuration()
+        configuration.defaultNavigationPreferences.allowsContentJavaScript = true
+        configuration.mediaPlaybackBehavior = .allowsInlinePlayback
+        return WebPage(configuration: configuration)
     }
 
     private var loadKey: String {
         "\(videoID)-\(autoplay)-\(muteOnPlay)-\(showsPlayer)"
     }
 
-    private func loadPlayerHTML() async {
+    private func loadPlayerHTML(in page: WebPage) async {
         guard autoplay || showsPlayer else { return }
         guard let baseURL = URL(string: "https://www.youtube-nocookie.com") else { return }
 
@@ -166,7 +184,7 @@ struct PostYouTubeView: View {
     }
 
     private func pausePlayer() async {
-        _ = try? await page.callJavaScript(
+        _ = try? await page?.callJavaScript(
             "window.__lurkerPause && window.__lurkerPause();",
             arguments: [:],
             in: nil,
