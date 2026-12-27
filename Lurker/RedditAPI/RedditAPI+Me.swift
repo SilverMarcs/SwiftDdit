@@ -28,7 +28,9 @@ extension RedditAPI {
         return (listing.data.children.map { $0.data }, listing.data.after)
     }
 
-    static func fetchUserSubreddits() async -> [Subreddit]? {
+    /// Fetches every page of the user's subscriptions, decoding each page off the main actor.
+    /// `onPage` receives each page as it arrives. Returns nil if any page fails.
+    static func fetchUserSubreddits(onPage: ([Subreddit]) -> Void = { _ in }) async -> [Subreddit]? {
         var allSubreddits: [Subreddit] = []
         var after: String? = nil
 
@@ -39,14 +41,16 @@ extension RedditAPI {
             }
 
             guard let url = URL(string: urlString),
-                  let response = await performAuthenticatedRequest(url: url, responseType: Listing<SubredditData>.self) else {
+                  let page = await performAuthenticatedRequest(url: url, responseType: Listing<SubredditData>.self, transform: { response in
+                      (subreddits: response.data.children.map { Subreddit(data: $0.data) }, after: response.data.after)
+                  }) else {
                 return nil
             }
 
-            let newSubs = response.data.children.compactMap { Subreddit(data: $0.data) }
-            allSubreddits.append(contentsOf: newSubs)
+            allSubreddits.append(contentsOf: page.subreddits)
+            onPage(page.subreddits)
 
-            after = response.data.after
+            after = page.after
         } while after != nil
 
         return allSubreddits

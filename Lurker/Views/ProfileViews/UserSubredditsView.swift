@@ -12,6 +12,7 @@ struct UserSubredditsView: View {
     @State private var favorites = FavoritesManager.shared
     @State private var subreddits: [Subreddit] = []
     @State private var isLoading = false
+    @State private var hasLoadedAllPages = false
     @State private var searchText = ""
 
     var body: some View {
@@ -58,9 +59,12 @@ struct UserSubredditsView: View {
             }
         ), prompt: "Filter subreddits")
         .task {
-            guard subreddits.isEmpty else { return }
-            isLoading = true
-            await fetchSubreddits()
+            guard subreddits.isEmpty || !hasLoadedAllPages else { return }
+            // A first load shows rows as pages arrive; a retry after a partial load
+            // keeps the rows already shown until every page is in.
+            let showsEachPage = subreddits.isEmpty
+            isLoading = showsEachPage
+            await fetchSubreddits(showingEachPage: showsEachPage)
             isLoading = false
         }
         .refreshable {
@@ -108,10 +112,31 @@ struct UserSubredditsView: View {
         return (favoriteSubreddits.sorted { $0.displayName < $1.displayName }, lettered)
     }
 
-    private func fetchSubreddits() async {
-        if let fetchedSubreddits = await RedditAPI.fetchUserSubreddits() {
+    /// With `showingEachPage` (first load), rows appear as pages arrive: the first page at once,
+    /// then whenever the list has doubled, so a long list costs a few updates rather than one
+    /// per page. Otherwise (refresh) the current list stays until every page is in.
+    /// If a page fails, the rows loaded so far stay and the next appearance retries.
+    private func fetchSubreddits(showingEachPage: Bool = false) async {
+        var loaded: [Subreddit] = []
+        let fetchedSubreddits = await RedditAPI.fetchUserSubreddits { page in
+            guard showingEachPage else { return }
+            loaded += page.filter { $0.isSubscribed }
+            if loaded.count >= 2 * subreddits.count {
+                isLoading = false
+                withAnimation(.smooth) {
+                    subreddits = loaded
+                }
+            }
+        }
+        if let fetchedSubreddits {
+            hasLoadedAllPages = true
+            loaded = fetchedSubreddits.filter { $0.isSubscribed }
+        } else if !showingEachPage {
+            return
+        }
+        if loaded != subreddits {
             withAnimation(.smooth) {
-                subreddits = fetchedSubreddits.filter { $0.isSubscribed }
+                subreddits = loaded
             }
         }
     }
