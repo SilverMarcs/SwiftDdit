@@ -13,7 +13,7 @@ struct CommentActionsView: View {
     
     init(comment: Comment) {
         self.comment = comment
-        viewModel = VoteActionViewModel(item: comment, targetType: .comment)
+        viewModel = VoteActionViewModel.model(for: comment, targetType: .comment)
     }
     
     var body: some View {
