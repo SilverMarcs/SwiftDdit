@@ -9,19 +9,19 @@ import SwiftUI
 /// any further images over the last one.
 struct PostGalleryThumbnailRow: View {
     /// Every image in the gallery, including the lead image at index 0.
-    let urls: [URL]
+    let images: [GalleryImage]
 
     /// The most thumbnails shown before the rest collapse into a count.
     private let maxThumbnails = 3
 
     var body: some View {
-        let lastShownIndex = min(urls.count - 1, maxThumbnails)
-        let hiddenCount = urls.count - 1 - lastShownIndex
+        let lastShownIndex = min(images.count - 1, maxThumbnails)
+        let hiddenCount = images.count - 1 - lastShownIndex
 
         HStack(spacing: 8) {
-            ForEach(urls.indices.dropFirst().prefix(maxThumbnails), id: \.self) { index in
+            ForEach(images.indices.dropFirst().prefix(maxThumbnails), id: \.self) { index in
                 PostGalleryThumbnail(
-                    url: urls[index],
+                    image: images[index],
                     index: index,
                     hiddenCount: index == lastShownIndex ? hiddenCount : 0
                 )
