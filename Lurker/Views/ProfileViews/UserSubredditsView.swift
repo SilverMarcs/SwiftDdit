@@ -12,7 +12,6 @@ struct UserSubredditsView: View {
     @State private var favorites = FavoritesManager.shared
     @State private var subreddits: [Subreddit] = []
     @State private var isLoading = false
-    @State private var hasLoadedAllPages = false
     @State private var searchText = ""
 
     var body: some View {
@@ -59,12 +58,9 @@ struct UserSubredditsView: View {
             }
         ), prompt: "Filter subreddits")
         .task {
-            guard subreddits.isEmpty || !hasLoadedAllPages else { return }
-            // A first load shows rows as pages arrive; a retry after a partial load
-            // keeps the rows already shown until every page is in.
-            let showsEachPage = subreddits.isEmpty
-            isLoading = showsEachPage
-            await fetchSubreddits(showingEachPage: showsEachPage)
+            guard subreddits.isEmpty else { return }
+            isLoading = true
+            await fetchSubreddits(showingFirstPage: true)
             isLoading = false
         }
         .refreshable {
@@ -112,32 +108,25 @@ struct UserSubredditsView: View {
         return (favoriteSubreddits.sorted { $0.displayName < $1.displayName }, lettered)
     }
 
-    /// With `showingEachPage` (first load), rows appear as pages arrive: the first page at once,
-    /// then whenever the list has doubled, so a long list costs a few updates rather than one
-    /// per page. Otherwise (refresh) the current list stays until every page is in.
-    /// If a page fails, the rows loaded so far stay and the next appearance retries.
-    private func fetchSubreddits(showingEachPage: Bool = false) async {
-        var loaded: [Subreddit] = []
+    /// With `showingFirstPage` (first load), the first page shows as soon as it arrives and the
+    /// full list replaces it once every page is in. If a later page fails, the list is cleared
+    /// again so the next appearance retries, as when nothing loaded.
+    private func fetchSubreddits(showingFirstPage: Bool = false) async {
+        var isFirstPage = showingFirstPage
         let fetchedSubreddits = await RedditAPI.fetchUserSubreddits { page in
-            guard showingEachPage else { return }
-            loaded += page.filter { $0.isSubscribed }
-            if loaded.count >= 2 * subreddits.count {
-                isLoading = false
-                withAnimation(.smooth) {
-                    subreddits = loaded
-                }
+            guard isFirstPage else { return }
+            isFirstPage = false
+            isLoading = false
+            withAnimation(.smooth) {
+                subreddits = page.filter { $0.isSubscribed }
             }
         }
         if let fetchedSubreddits {
-            hasLoadedAllPages = true
-            loaded = fetchedSubreddits.filter { $0.isSubscribed }
-        } else if !showingEachPage {
-            return
-        }
-        if loaded != subreddits {
             withAnimation(.smooth) {
-                subreddits = loaded
+                subreddits = fetchedSubreddits.filter { $0.isSubscribed }
             }
+        } else if showingFirstPage {
+            subreddits = []
         }
     }
 }
