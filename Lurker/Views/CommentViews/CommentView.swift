@@ -93,6 +93,8 @@ struct CommentView: View {
             } label: {
                 Label("Reply", systemImage: "arrowshape.turn.up.left")
             }
+            // A comment still being posted has no Reddit id to reply to yet.
+            .disabled(comment.id.hasPrefix("temp_"))
 
             Button {
                 showTextSelection.toggle()

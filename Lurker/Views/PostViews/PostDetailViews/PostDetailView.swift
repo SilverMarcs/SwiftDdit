@@ -92,6 +92,11 @@ struct PostDetailView: View {
         .refreshable {
             await dataSource.loadComments(resetPost: true)
         }
+        .alert("Couldn't post your comment", isPresented: $dataSource.replyFailed) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Reddit didn't accept it. Check your connection or wait a moment, then try again.")
+        }
         .navigationTitle(dataSource.post?.subreddit.displayNamePrefixed ?? "Post")
         .navigationSubtitle(dataSource.post?.formattedNumComments.appending(" comments") ?? "Loading...")
         .toolbarTitleDisplayMode(.inline)
