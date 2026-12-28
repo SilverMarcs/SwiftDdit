@@ -17,6 +17,8 @@ import SwiftUI
     private(set) var isLoading = true
     /// Set when Reddit rejects a reply; the view shows an alert and clears it.
     var replyFailed = false
+    /// Reddit held back part of the thread; the view offers to open the rest on reddit.com.
+    private(set) var hasUnloadedComments = false
     var sortOption: CommentSortOption = .confidence
     /// Comment to scroll to once comments load. The view scrolls to it and clears it.
     /// Not a bound ScrollPosition: scrolling writes that every frame and re-runs the whole view body.
@@ -71,8 +73,8 @@ import SwiftUI
         ) {
             guard generation == loadGeneration else { return }
             
-            // Extract post, flat comments, and after token
-            let (fetchedPost, fetchedComments, _) = result
+            let (fetchedPost, fetchedComments, hasMore) = result
+            hasUnloadedComments = hasMore
             
             // Only update post if we didn't have one initially
             if let fetchedPost = fetchedPost {
