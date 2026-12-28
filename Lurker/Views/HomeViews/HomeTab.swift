@@ -8,7 +8,7 @@
 import SwiftUI
 
 struct HomeTab: View {
-    @Bindable var navigationManager = NavigationPathManager()
+    @State private var navigationManager = NavigationPathManager()
     @AppStorage(SettingsKeys.persistFeed) private var persistFeed = false
     @AppStorage(SettingsKeys.lastFeed) private var lastFeed = "home"
     @State private var feedType: PostFeedType
@@ -20,6 +20,8 @@ struct HomeTab: View {
     }
 
     var body: some View {
+        @Bindable var navigationManager = navigationManager
+
         NavigationStack(path: $navigationManager.path) {
             PostsList(feedType: feedType, feedTypeSelection: $feedType)
                 .id(feedType)
