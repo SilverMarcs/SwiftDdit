@@ -10,7 +10,7 @@ import SwiftMediaViewer
 
 struct SettingsView: View {
     @AppStorage("autoplay") var autoplay: Bool = true
-    @AppStorage("muteOnPlay") var muteOnPlay: Bool = false
+    @AppStorage("muteOnPlay") var muteOnPlay: Bool = true
     @AppStorage("showAppIconPicker") var showAppIconPicker: Bool = false
     @AppStorage(SettingsKeys.persistFeed) var persistFeed: Bool = false
     @AppStorage(SettingsKeys.persistSort) var persistSort: Bool = false

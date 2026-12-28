@@ -12,7 +12,7 @@ struct PostYouTubeView: View {
     @Environment(\.openURL) var openURL
 
     @AppStorage("autoplay") private var autoplay = true
-    @AppStorage("muteOnPlay") private var muteOnPlay = false
+    @AppStorage("muteOnPlay") private var muteOnPlay = true
     
     let videoID: String
     let galleryImage: GalleryImage
