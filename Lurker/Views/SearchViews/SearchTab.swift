@@ -8,9 +8,11 @@
 import SwiftUI
 
 struct SearchTab: View {
-    @Bindable var navigationManager = NavigationPathManager()
+    @State private var navigationManager = NavigationPathManager()
 
     var body: some View {
+        @Bindable var navigationManager = navigationManager
+
         NavigationStack(path: $navigationManager.path) {
             SearchView()
                 .navigationDestinations()
