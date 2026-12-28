@@ -61,6 +61,19 @@ struct PostsList: View {
             }
         }
         .listStyle(.plain)
+        .overlay {
+            if dataSource.loadFailed && dataSource.posts.isEmpty && !dataSource.isLoading {
+                ContentUnavailableView {
+                    Label("Couldn't Load Posts", systemImage: "exclamationmark.triangle")
+                } description: {
+                    Text("Reddit didn't send this feed. Check your connection, or sign in from Settings if you're signed out.")
+                } actions: {
+                    Button("Try Again") {
+                        Task { await dataSource.refreshPosts() }
+                    }
+                }
+            }
+        }
         .navigationTitle(feedType.displayName)
         .toolbarTitleDisplayMode(feedType == .saved ? .inline: .inlineLarge)
         .refreshable {
