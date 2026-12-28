@@ -14,6 +14,9 @@ struct MessageRowView: View {
 
     var body: some View {
         Button {
+            if message.isNew == true, let fullname = message.name {
+                Task { await RedditAPI.markMessageRead(fullname: fullname) }
+            }
             if let nav = message.postNavigation {
                 // Navigate to the related post/comment
                 navigationManager.path.append(nav)

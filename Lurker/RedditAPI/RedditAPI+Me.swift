@@ -11,7 +11,8 @@ extension RedditAPI {
     static func fetchInbox(after: String = "", limit: Int = 25) async -> ([Message]?, String?)? {
         var components = URLComponents(string: "\(Self.baseURL)/message/inbox.json")
         components?.queryItems = [
-            URLQueryItem(name: "mark", value: "true"),
+            // Don't mark the whole inbox read just by opening it; rows mark themselves when tapped.
+            URLQueryItem(name: "mark", value: "false"),
             URLQueryItem(name: "count", value: "0"),
             URLQueryItem(name: "limit", value: String(limit)),
             URLQueryItem(name: "show", value: "all"),
@@ -26,6 +27,12 @@ extension RedditAPI {
               let listing = await performAuthenticatedRequest(url: url, responseType: MessageListing.self) else { return nil }
 
         return (listing.data.children.map { $0.data }, listing.data.after)
+    }
+
+    @discardableResult
+    static func markMessageRead(fullname: String) async -> Bool {
+        guard let url = URL(string: "\(Self.baseURL)/api/read_message") else { return false }
+        return await performPostRequest(url: url, parameters: "id=\(fullname)")
     }
 
     /// Fetches every page of the user's subscriptions, decoding each page off the main actor.
