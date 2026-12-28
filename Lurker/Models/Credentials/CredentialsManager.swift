@@ -57,7 +57,7 @@ final class CredentialsManager {
         CookieSessionManager.shared.injectCookie(cookie)
         RedditAPI.modhash = nil
 
-        let newCredential: RedditCredential
+        var newCredential: RedditCredential
         if let userData = await RedditAPI.fetchMe() {
             let profilePic = (userData.icon_img?.isEmpty == false) ? userData.icon_img : nil
             newCredential = RedditCredential(
@@ -65,6 +65,10 @@ final class CredentialsManager {
                 userName: userData.name,
                 profilePicture: profilePic
             )
+            // Logging into an account that's already saved refreshes it instead of adding a duplicate.
+            if let existing = credentials.first(where: { $0.userName == userData.name }) {
+                newCredential.id = existing.id
+            }
             CookieSessionManager.shared.saveCookie(cookie, forUsername: userData.name)
         } else {
             newCredential = RedditCredential(sessionCookie: cookie)
@@ -87,6 +91,8 @@ final class CredentialsManager {
     func activateSession(for credential: RedditCredential) {
         if let cookie = credential.sessionCookie {
             CookieSessionManager.shared.injectCookie(cookie)
+            // The modhash belongs to the previous account; drop it so the next POST waits for this one's.
+            RedditAPI.modhash = nil
             Task {
                 _ = await RedditAPI.fetchMe()
             }
