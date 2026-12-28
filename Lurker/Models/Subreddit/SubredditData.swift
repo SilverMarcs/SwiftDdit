@@ -8,7 +8,7 @@
 import Foundation
 
 /// SubredditData structure matching Reddit API
-struct SubredditData: Identifiable, Codable, Hashable {
+nonisolated struct SubredditData: Identifiable, Codable, Hashable, Sendable {
     let id: String
     let name: String
     let display_name: String?

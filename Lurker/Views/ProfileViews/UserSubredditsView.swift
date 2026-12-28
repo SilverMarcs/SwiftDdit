@@ -60,7 +60,7 @@ struct UserSubredditsView: View {
         .task {
             guard subreddits.isEmpty else { return }
             isLoading = true
-            await fetchSubreddits()
+            await fetchSubreddits(showingFirstPage: true)
             isLoading = false
         }
         .refreshable {
@@ -108,11 +108,25 @@ struct UserSubredditsView: View {
         return (favoriteSubreddits.sorted { $0.displayName < $1.displayName }, lettered)
     }
 
-    private func fetchSubreddits() async {
-        if let fetchedSubreddits = await RedditAPI.fetchUserSubreddits() {
+    /// With `showingFirstPage` (first load), the first page shows as soon as it arrives and the
+    /// full list replaces it once every page is in. If a later page fails, the list is cleared
+    /// again so the next appearance retries, as when nothing loaded.
+    private func fetchSubreddits(showingFirstPage: Bool = false) async {
+        var isFirstPage = showingFirstPage
+        let fetchedSubreddits = await RedditAPI.fetchUserSubreddits { page in
+            guard isFirstPage else { return }
+            isFirstPage = false
+            isLoading = false
+            withAnimation(.smooth) {
+                subreddits = page.filter { $0.isSubscribed }
+            }
+        }
+        if let fetchedSubreddits {
             withAnimation(.smooth) {
                 subreddits = fetchedSubreddits.filter { $0.isSubscribed }
             }
+        } else if showingFirstPage {
+            subreddits = []
         }
     }
 }
