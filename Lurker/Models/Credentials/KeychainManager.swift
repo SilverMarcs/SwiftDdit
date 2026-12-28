@@ -11,16 +11,19 @@ final class KeychainManager {
     func save(key: String, data: String, synchronizable: Bool = false) {
         guard let valueData = data.data(using: .utf8) else { return }
 
-        delete(key: key, synchronizable: synchronizable)
-
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
             kSecAttrAccount as String: key,
-            kSecAttrSynchronizable as String: synchronizable ? kCFBooleanTrue! : kCFBooleanFalse!,
-            kSecValueData as String: valueData
+            kSecAttrSynchronizable as String: synchronizable ? kCFBooleanTrue! : kCFBooleanFalse!
         ]
-        SecItemAdd(query as CFDictionary, nil)
+        // Update in place so a failed write never leaves the key deleted.
+        let attributes = [kSecValueData as String: valueData]
+        if SecItemUpdate(query as CFDictionary, attributes as CFDictionary) == errSecItemNotFound {
+            var addQuery = query
+            addQuery[kSecValueData as String] = valueData
+            SecItemAdd(addQuery as CFDictionary, nil)
+        }
     }
 
     func load(key: String, synchronizable: Bool = false) -> String? {
