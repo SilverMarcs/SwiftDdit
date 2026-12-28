@@ -10,6 +10,8 @@ import SwiftUI
 @Observable class PostListDataSource {
     private(set) var posts: [Post] = []
     private(set) var isLoading = false
+    /// The last full load got nothing back (offline, signed out feed returning 403, decode failure).
+    private(set) var loadFailed = false
     @ObservationIgnored private(set) var after: String?
     var currentSort: SubListingSortOption
     var searchText = ""
@@ -58,17 +60,22 @@ import SwiftUI
         loadGeneration += 1
         let generation = loadGeneration
         isLoading = true
-        await fetchPosts(isRefresh: true, generation: generation)
-        if generation == loadGeneration { isLoading = false }
+        let loaded = await fetchPosts(isRefresh: true, generation: generation)
+        if generation == loadGeneration {
+            isLoading = false
+            loadFailed = !loaded
+        }
     }
     
-    private func fetchPosts(isRefresh: Bool, generation: Int) async {
+    /// Returns false when the request itself failed.
+    @discardableResult
+    private func fetchPosts(isRefresh: Bool, generation: Int) async -> Bool {
         let afterParam = isRefresh ? nil : after
         
         if !searchText.isEmpty {
             let subredditName = feedType.subreddit?.displayName
             let searchResults = await RedditAPI.searchPosts(searchText, subreddit: subredditName, limit: 20)
-            guard let searchResults, generation == loadGeneration else { return }
+            guard let searchResults, generation == loadGeneration else { return searchResults != nil }
             
             withAnimation {
                 posts = searchResults
@@ -86,7 +93,7 @@ import SwiftUI
                 limit: 20
             )
             
-            guard let (newPosts, newAfter) = result, generation == loadGeneration else { return }
+            guard let (newPosts, newAfter) = result, generation == loadGeneration else { return result != nil }
             if isRefresh {
                 withAnimation {
                     posts = newPosts
@@ -100,5 +107,6 @@ import SwiftUI
             }
             after = newAfter
         }
+        return true
     }
 }
