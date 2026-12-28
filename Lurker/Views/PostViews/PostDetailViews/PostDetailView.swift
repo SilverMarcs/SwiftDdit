@@ -63,6 +63,17 @@ struct PostDetailView: View {
                                 .environment(\.addOptimisticComment, dataSource.addOptimisticComment)
                             }
                         }
+
+                        if dataSource.hasUnloadedComments, let url = dataSource.post?.redditURL {
+                            Link(destination: url) {
+                                Label("More comments on Reddit", systemImage: "safari")
+                                    .frame(maxWidth: .infinity)
+                            }
+                            .buttonStyle(.bordered)
+                            .padding(.top, 10)
+                            // The app routes reddit.com links back into itself; this one should leave.
+                            .environment(\.openURL, OpenURLAction { _ in .systemAction(prefersInApp: true) })
+                        }
                     }
                 }
                 .frame(maxWidth: 800, alignment: .center)

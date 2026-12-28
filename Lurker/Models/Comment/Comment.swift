@@ -167,6 +167,15 @@ nonisolated struct Comment: Identifiable, Hashable, Votable {
         return result
     }
     
+    /// True when Reddit left "more" stubs, i.e. some of the thread's comments weren't in the response.
+    static func hasUnloadedComments(_ children: [ListingChild<CommentData>]) -> Bool {
+        children.contains { child in
+            if child.kind != "t1" { return true }
+            guard case .listing(let listing) = child.data.replies else { return false }
+            return hasUnloadedComments(listing.data.children)
+        }
+    }
+
     /// Filter flat comments based on collapsed state for efficient collapse/expand
     static func applyCollapseState(to comments: [Comment], collapsedIds: Set<String>) -> [Comment] {
         var result: [Comment] = []

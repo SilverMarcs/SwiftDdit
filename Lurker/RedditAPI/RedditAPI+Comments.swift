@@ -14,9 +14,9 @@ extension RedditAPI {
         postID: String,
         commentID: String? = nil,
         sort: CommentSortOption = .confidence,
-        limit: Int = 100, // TODO: implement infinite scrolling
+        limit: Int = 500, // Reddit's maximum per request
         depth: Int = 8
-    ) async -> (Post?, [Comment], String?)? {
+    ) async -> (post: Post?, comments: [Comment], hasUnloadedComments: Bool)? {
         guard let url = buildCommentsURL(
             subreddit: subreddit,
             postID: postID,
@@ -44,7 +44,7 @@ extension RedditAPI {
 
             let comments = Comment.flattenCommentData(commentDataArray)
 
-            return (post, comments, response.after)
+            return (post, comments, Comment.hasUnloadedComments(response.commentListing.data.children))
         }
     }
 

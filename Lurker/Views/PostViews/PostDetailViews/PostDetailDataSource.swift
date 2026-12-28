@@ -15,6 +15,8 @@ import SwiftUI
     private(set) var visibleComments: [Comment] = []
     private(set) var collapsedCommentIds: Set<String> = []
     private(set) var isLoading = true
+    /// Reddit held back part of the thread; the view offers to open the rest on reddit.com.
+    private(set) var hasUnloadedComments = false
     var sortOption: CommentSortOption = .confidence
     /// Comment to scroll to once comments load. The view scrolls to it and clears it.
     /// Not a bound ScrollPosition: scrolling writes that every frame and re-runs the whole view body.
@@ -69,8 +71,8 @@ import SwiftUI
         ) {
             guard generation == loadGeneration else { return }
             
-            // Extract post, flat comments, and after token
-            let (fetchedPost, fetchedComments, _) = result
+            let (fetchedPost, fetchedComments, hasMore) = result
+            hasUnloadedComments = hasMore
             
             // Only update post if we didn't have one initially
             if let fetchedPost = fetchedPost {
