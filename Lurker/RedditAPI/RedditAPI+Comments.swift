@@ -88,13 +88,29 @@ extension RedditAPI {
         return await performPostRequest(url: url, parameters: parameters)
     }
     
-    @discardableResult
-    static func replyToComment(text: String, parentFullname: String) async -> Bool {
-        guard let url = URL(string: "\(Self.baseURL)/api/comment") else { return false }
+    /// Posts a reply and returns the new comment's id, or nil if Reddit rejected it.
+    /// Reddit answers 200 even for errors such as rate limits, so success means a comment came back.
+    static func replyToComment(text: String, parentFullname: String) async -> String? {
+        guard let url = URL(string: "\(Self.baseURL)/api/comment"),
+              var request = await createAuthenticatedRequest(url: url, method: "POST") else { return nil }
         // Form bodies treat & = + as syntax, so only unreserved characters stay literal.
         let unreserved = CharacterSet(charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~")
         let encodedText = text.addingPercentEncoding(withAllowedCharacters: unreserved) ?? ""
-        let parameters = "api_type=json&text=\(encodedText)&thing_id=\(parentFullname)&raw_json=1"
-        return await performPostRequest(url: url, parameters: parameters)
+        request.httpBody = "api_type=json&text=\(encodedText)&thing_id=\(parentFullname)&raw_json=1".data(using: .utf8)
+        request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
+
+        guard let (data, response) = try? await URLSession.shared.data(for: request),
+              (response as? HTTPURLResponse)?.statusCode == 200,
+              let reply = try? JSONDecoder().decode(CommentReplyResponse.self, from: data) else { return nil }
+        return reply.json.data?.things.first?.data.id
     }
+}
+
+/// `{"json": {"data": {"things": [{"data": {"id": ...}}]}}}`, the part of /api/comment's answer the app reads.
+nonisolated private struct CommentReplyResponse: Decodable {
+    struct Body: Decodable { let data: Things? }
+    struct Things: Decodable { let things: [Thing] }
+    struct Thing: Decodable { let data: ThingData }
+    struct ThingData: Decodable { let id: String }
+    let json: Body
 }

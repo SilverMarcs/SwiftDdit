@@ -15,6 +15,8 @@ import SwiftUI
     private(set) var visibleComments: [Comment] = []
     private(set) var collapsedCommentIds: Set<String> = []
     private(set) var isLoading = true
+    /// Set when Reddit rejects a reply; the view shows an alert and clears it.
+    var replyFailed = false
     var sortOption: CommentSortOption = .confidence
     /// Comment to scroll to once comments load. The view scrolls to it and clears it.
     /// Not a bound ScrollPosition: scrolling writes that every frame and re-runs the whole view body.
@@ -123,10 +125,7 @@ import SwiftUI
         visibleComments.insert(optimisticComment, at: parentIndex + 1)
         allComments.insert(optimisticComment, at: allComments.firstIndex(where: { $0.id == parentId })! + 1)
         
-        // Fire off the network request in the background
-        Task {
-            _ = await RedditAPI.replyToComment(text: text, parentFullname: "t1_\(parentId)")
-        }
+        sendReply(optimisticComment, text: text, parentFullname: "t1_\(parentId)")
     }
     
     func addOptimisticTopLevelComment(text: String, postId: String) {
@@ -145,9 +144,25 @@ import SwiftUI
         visibleComments.insert(optimisticComment, at: 0)
         allComments.insert(optimisticComment, at: 0)
         
-        // Fire off the network request in the background
+        sendReply(optimisticComment, text: text, parentFullname: "t3_\(postId)")
+    }
+
+    /// Posts the reply in the background. On success the placeholder takes the real id, so it can be
+    /// replied to; on failure it's removed and `replyFailed` tells the view to say so.
+    private func sendReply(_ placeholder: Comment, text: String, parentFullname: String) {
         Task {
-            _ = await RedditAPI.replyToComment(text: text, parentFullname: "t3_\(postId)")
+            let realId = await RedditAPI.replyToComment(text: text, parentFullname: parentFullname)
+            if let realId {
+                let posted = Comment(id: realId, author: placeholder.author, body: text, depth: placeholder.depth, parentID: parentFullname, created: placeholder.created)
+                if let i = allComments.firstIndex(where: { $0.id == placeholder.id }) { allComments[i] = posted }
+                if let i = visibleComments.firstIndex(where: { $0.id == placeholder.id }) { visibleComments[i] = posted }
+            } else {
+                withAnimation {
+                    allComments.removeAll { $0.id == placeholder.id }
+                    visibleComments.removeAll { $0.id == placeholder.id }
+                }
+                replyFailed = true
+            }
         }
     }
     
