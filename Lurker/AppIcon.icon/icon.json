@@ -11,6 +11,14 @@
           "fill" : {
             "solid" : "extended-gray:1.00000,1.00000"
           },
+          "image-name" : "Pilot.svg",
+          "name" : "Pilot"
+        },
+        {
+          "fill" : {
+            "solid" : "extended-gray:1.00000,1.00000"
+          },
+          "hidden" : true,
           "image-name" : "Gemini_Generated_Image_jb9mr8jb9mr8jb9m-Photoroom.png",
           "name" : "Gemini_Generated_Image_jb9mr8jb9mr8jb9m-Photoroom",
           "position" : {
