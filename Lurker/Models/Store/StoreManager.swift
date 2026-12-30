@@ -25,6 +25,9 @@ final class StoreManager {
     /// Cached so the badge is correct at launch before the async StoreKit check
     /// completes (avoids a one-frame flash for returning supporters).
     @ObservationIgnored private let cachedSupporterKey = "cached_is_supporter"
+    @ObservationIgnored private let promptShownKey = "hasSeenTipPrompt"
+    @ObservationIgnored private let threadIDsKey = "tipPromptThreadIDs"
+    private static let threadGoal = 5
 
     /// Source of truth is `Transaction.currentEntitlements`; mirrored here for UI.
     private(set) var isSupporter: Bool {
@@ -69,10 +72,34 @@ final class StoreManager {
         await refreshEntitlements()
     }
 
-    private func handle(transactionResult: VerificationResult<StoreKit.Transaction>) async {
+    func shouldOfferTip(onOpening id: String) async -> Bool {
+        let defaults = UserDefaults.standard
+        guard !isSupporter, !defaults.bool(forKey: promptShownKey) else { return false }
+        var threads = defaults.stringArray(forKey: threadIDsKey) ?? []
+        if threads.count < Self.threadGoal, !threads.contains(id) {
+            threads.append(id)
+            defaults.set(threads, forKey: threadIDsKey)
+        }
+        guard threads.count >= Self.threadGoal else { return false }
+
+        let ids = [Self.smallTipProductID, Self.generousTipProductID]
+        guard let products = try? await Product.products(for: ids),
+              products.count == ids.count, products.allSatisfy({ $0.type == .consumable }) else { return false }
+        return !Task.isCancelled && !isSupporter && !defaults.bool(forKey: promptShownKey)
+    }
+
+    func suppressTipPrompt() {
+        UserDefaults.standard.set(true, forKey: promptShownKey)
+        UserDefaults.standard.removeObject(forKey: threadIDsKey)
+    }
+
+    func handle(transactionResult: VerificationResult<StoreKit.Transaction>) async {
         guard case .verified(let transaction) = transactionResult else { return }
         if transaction.productID == Self.supporterMonthlyID {
             await refreshEntitlements()
+        } else if transaction.revocationDate == nil,
+                  [Self.smallTipProductID, Self.generousTipProductID].contains(transaction.productID) {
+            suppressTipPrompt()
         }
         // Consumable tip grants nothing — finishing it is all that's needed.
         await transaction.finish()

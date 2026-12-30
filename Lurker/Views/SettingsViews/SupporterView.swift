@@ -77,10 +77,8 @@ struct SupporterView: View {
             }
             .contentMargins(.top, 10)
             .onInAppPurchaseCompletion { _, result in
-                // Flip the header immediately after a purchase; the StoreManager
-                // updates listener also fires.
-                if case .success = result {
-                    await store.refreshEntitlements()
+                if case .success(.success(let transaction)) = result {
+                    await store.handle(transactionResult: transaction)
                 }
             }
             .navigationTitle("Support")
@@ -91,6 +89,11 @@ struct SupporterView: View {
                 }
             }
         }
+        .onAppear { store.suppressTipPrompt() }
+        #if os(iOS)
+        .presentationDetents([.height(554), .large])
+        .presentationDragIndicator(.hidden)
+        #endif
     }
 
     private var header: some View {
@@ -150,7 +153,7 @@ private struct ProminentPriceProductStyle: ProductViewStyle {
                         .foregroundStyle(.green)
                 } else {
                     Button {
-                        Task { try? await configuration.purchase() }
+                        configuration.purchase()
                     } label: {
                         Text(product.displayPrice)
                             .font(.callout.weight(.semibold))

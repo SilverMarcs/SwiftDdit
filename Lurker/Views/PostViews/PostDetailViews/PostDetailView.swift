@@ -9,6 +9,8 @@ import SwiftUI
 
 struct PostDetailView: View {    
     @State private var dataSource: PostDetailDataSource
+    @State private var showTip = false
+    @Environment(\.scenePhase) private var scenePhase
     
     init(post: Post) {
         self._dataSource = State(initialValue: PostDetailDataSource(post: post))
@@ -95,6 +97,13 @@ struct PostDetailView: View {
                 await dataSource.loadComments()
             }
         }
+        .task(id: dataSource.post?.id) {
+            guard let id = dataSource.post?.id,
+                  await StoreManager.shared.shouldOfferTip(onOpening: id),
+                  scenePhase == .active else { return }
+            showTip = true
+        }
+        .sheet(isPresented: $showTip) { SupporterView() }
         .onChange(of: dataSource.sortOption) {
             Task {
                 await dataSource.loadComments()
