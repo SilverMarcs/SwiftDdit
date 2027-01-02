@@ -8,32 +8,52 @@
 import SwiftUI
 import WebKit
 
-struct LoginWebView {
+struct LoginWebView: View {
+    enum Phase { case loading, ready, failed }
+    @State private var phase = Phase.loading
     let onLoginSuccess: (String) -> Void
 
-    func makeCoordinator() -> Coordinator { Coordinator(onLoginSuccess: onLoginSuccess) }
+    var body: some View {
+        ZStack {
+            if phase == .failed {
+                ContentUnavailableView {
+                    Label("Couldn’t Load Reddit", systemImage: "wifi.exclamationmark")
+                } actions: {
+                    Button("Try Again") { phase = .loading }
+                        .buttonStyle(.glass)
+                }
+            } else {
+                RedditBrowser(phase: $phase, onLoginSuccess: onLoginSuccess)
+                if phase == .loading {
+                    ProgressView("Opening Reddit…")
+                        .task {
+                            try? await Task.sleep(for: .seconds(25))
+                            if !Task.isCancelled && phase == .loading { phase = .failed }
+                        }
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .background(.background)
+                }
+            }
+        }
+    }
+}
+
+private struct RedditBrowser {
+    @Binding var phase: LoginWebView.Phase
+    let onLoginSuccess: (String) -> Void
+
+    func makeCoordinator() -> Coordinator { Coordinator(phase: $phase, onLoginSuccess: onLoginSuccess) }
 
     func makeWebView(context: Context) -> WKWebView {
         let config = WKWebViewConfiguration()
-        config.websiteDataStore = .default()
+        config.websiteDataStore = .nonPersistent()
         let webView = WKWebView(frame: .zero, configuration: config)
         webView.navigationDelegate = context.coordinator
 
-        // Wipe all Reddit website data (cookies, localStorage, IndexedDB, service workers,
-        // caches) BEFORE loading. Cookie-only scrub isn't sufficient across relaunches —
-        // Reddit's JS uses localStorage / service workers to silently re-auth and reissue
-        // a reddit_session for the previous user, which the observer would then capture.
-        let dataStore = config.websiteDataStore
-        let allTypes = WKWebsiteDataStore.allWebsiteDataTypes()
-        dataStore.fetchDataRecords(ofTypes: allTypes) { records in
-            let redditRecords = records.filter { $0.displayName.contains("reddit") }
-            dataStore.removeData(ofTypes: allTypes, for: redditRecords) {
-                // Only start observing AFTER clearing, to avoid false triggers
-                dataStore.httpCookieStore.add(context.coordinator)
-                if let url = URL(string: "https://www.reddit.com/login") {
-                    webView.load(URLRequest(url: url))
-                }
-            }
+        // Each attempt starts with a fresh session, even when adding a second account.
+        config.websiteDataStore.httpCookieStore.add(context.coordinator)
+        if let url = URL(string: "https://www.reddit.com/login/") {
+            webView.load(URLRequest(url: url, timeoutInterval: 20))
         }
 
         return webView
@@ -43,7 +63,31 @@ struct LoginWebView {
         let onLoginSuccess: (String) -> Void
         private var hasReported = false
 
-        init(onLoginSuccess: @escaping (String) -> Void) {
+        @Binding var phase: LoginWebView.Phase
+
+        func webView(_ webView: WKWebView, decidePolicyFor response: WKNavigationResponse) async -> WKNavigationResponsePolicy {
+            if response.isForMainFrame, let http = response.response as? HTTPURLResponse,
+               http.statusCode >= 400 {
+                phase = .failed
+                return .cancel
+            }
+            return .allow
+        }
+
+        func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
+            phase = .ready
+        }
+
+        func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+            if (error as NSError).code != NSURLErrorCancelled { phase = .failed }
+        }
+
+        func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+            if (error as NSError).code != NSURLErrorCancelled { phase = .failed }
+        }
+
+        init(phase: Binding<LoginWebView.Phase>, onLoginSuccess: @escaping (String) -> Void) {
+            self._phase = phase
             self.onLoginSuccess = onLoginSuccess
         }
 
@@ -51,7 +95,10 @@ struct LoginWebView {
             guard !hasReported else { return }
             cookieStore.getAllCookies { [weak self] cookies in
                 guard let self, !self.hasReported else { return }
-                if let session = cookies.first(where: { $0.name == "reddit_session" }) {
+                if let session = cookies.first(where: {
+                    $0.name == "reddit_session" && !$0.value.isEmpty &&
+                    ["reddit.com", ".reddit.com", "www.reddit.com"].contains($0.domain)
+                }) {
                     self.hasReported = true
                     DispatchQueue.main.async { self.onLoginSuccess(session.value) }
                 }
@@ -61,12 +108,12 @@ struct LoginWebView {
 }
 
 #if os(macOS)
-extension LoginWebView: NSViewRepresentable {
+extension RedditBrowser: NSViewRepresentable {
     func makeNSView(context: Context) -> WKWebView { makeWebView(context: context) }
     func updateNSView(_ nsView: WKWebView, context: Context) {}
 }
 #else
-extension LoginWebView: UIViewRepresentable {
+extension RedditBrowser: UIViewRepresentable {
     func makeUIView(context: Context) -> WKWebView { makeWebView(context: context) }
     func updateUIView(_ uiView: WKWebView, context: Context) {}
 }

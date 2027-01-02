@@ -30,6 +30,10 @@ final class CredentialsManager {
         return credentials.first { $0.id == activeCredentialId }
     }
 
+    var hasActiveSession: Bool {
+        credential?.sessionCookie?.isEmpty == false
+    }
+
     private init() {
         loadCredentials()
         if let cred = credential, let cookie = cred.sessionCookie {
@@ -71,7 +75,15 @@ final class CredentialsManager {
             }
             CookieSessionManager.shared.saveCookie(cookie, forUsername: userData.name)
         } else {
-            newCredential = RedditCredential(sessionCookie: cookie)
+            if let previousActiveCookie {
+                CookieSessionManager.shared.injectCookie(previousActiveCookie)
+            } else {
+                CookieSessionManager.shared.clearInjectedCookies()
+            }
+            RedditAPI.modhash = previousModhash
+            authErrorMessage = "We couldn’t verify your Reddit account. Check your connection and try again."
+            isShowingLoginWebView = false
+            return
         }
 
         saveCredential(newCredential)
@@ -108,7 +120,7 @@ final class CredentialsManager {
             credentials.append(newCredential)
         }
 
-        if activeCredentialId == nil || credentials.count == 1 {
+        if activeCredentialId == nil || !hasActiveSession {
             activeCredentialId = newCredential.id
         }
 
@@ -196,7 +208,8 @@ final class CredentialsManager {
         }
 
         if let activeIdString = UserDefaults.standard.string(forKey: activeCredentialKey),
-           let activeId = UUID(uuidString: activeIdString) {
+           let activeId = UUID(uuidString: activeIdString),
+           loadedCredentials.contains(where: { $0.id == activeId }) {
             self.activeCredentialId = activeId
         } else {
             self.activeCredentialId = loadedCredentials.first?.id

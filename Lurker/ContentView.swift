@@ -8,6 +8,20 @@
 import SwiftUI
 
 struct ContentView: View {
+    var body: some View {
+        let signedIn = CredentialsManager.shared.hasActiveSession
+        Group {
+            if signedIn {
+                MainTabs()
+            } else {
+                SignInView()
+            }
+        }
+        .animation(.easeInOut(duration: 0.25), value: signedIn)
+    }
+}
+
+private struct MainTabs: View {
     @State private var selectedTab: AppTab = .home
 
     var body: some View {
@@ -36,7 +50,6 @@ struct ContentView: View {
         .tabViewStyle(.sidebarAdaptable)
         .tabBarMinimizeBehavior(.onScrollDown)
         .tabViewSearchActivation(.searchTabSelection)
-        .task { await StoreManager.shared.start() }
     }
 }
 
